@@ -125,14 +125,16 @@ export function createKit() {
   };
 
   /** A canvas texture that redraws itself when the theme changes. */
-  const texture = (w, h, draw, scale = 150) => {
+  const texture = (w, h, draw, scale = 300) => {
     const canvas = document.createElement("canvas");
     canvas.width = Math.ceil(w * scale);
     canvas.height = Math.ceil(h * scale);
-    const entry = { canvas, context: canvas.getContext("2d"), scale, w, h, draw };
+    // Kept in ordinary memory: WebGL copies it from there several times faster.
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    const entry = { canvas, context, scale, w, h, draw };
     entry.texture = new CanvasTexture(canvas);
     entry.texture.colorSpace = SRGBColorSpace;
-    entry.texture.anisotropy = 8;
+    entry.texture.anisotropy = 16;
     decals.push(entry);
     redraw(entry);
     return entry.texture;

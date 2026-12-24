@@ -25,6 +25,8 @@ import {
   WebGLRenderer,
 } from "three";
 import { createFrameLoop } from "../../../lib/frameLoop";
+import { easeSharpness, pixelRatioFor, restoreSharpness } from "../../../lib/sharpness";
+import { warmUp } from "../../../lib/warmUp";
 import { LETTERS } from "../../../lib/letters";
 import { LETTER_UNITS, LETTER_WIDTH, createKit, gearGeometry, write } from "./kit";
 
@@ -117,7 +119,7 @@ export function createCubeScene(canvas, { still = false, light = false, onLayout
   const sun = new DirectionalLight("#ffffff", 2.75);
   sun.position.set(7, 26, 15);
   sun.castShadow = true;
-  sun.shadow.mapSize.setScalar(1024);
+  sun.shadow.mapSize.setScalar(light ? 1024 : 2048);
   Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: -10, far: 60 });
   sun.shadow.bias = -0.0008;
   sun.shadow.normalBias = 0.02;
@@ -409,7 +411,7 @@ export function createCubeScene(canvas, { still = false, light = false, onLayout
     part.slab("raised", 1.5, 0.12, 2.5, 0.14, 0.12, 0, 0);
     part.box("mid", 0.22, 0.1, 0.8, -0.2, 0.12, 0);
     part.box("paper", 0.1, 1.42, 2.15, -0.2, 0.22, 0);
-    part.decal("right", 2.07, 1.34, -0.15, 0.93, 0, drawDashboard, 220);
+    part.decal("right", 2.07, 1.34, -0.15, 0.93, 0, drawDashboard, 400);
     part.box("base", 0.42, 0.05, 1.2, 0.44, 0.12, 0.12);
     part.decal("floor", 0.42, 1.2, 0.44, 0.17, 0.12, (c, w, h, css) => {
       c.fillStyle = css.dim;
@@ -798,9 +800,25 @@ export function createCubeScene(canvas, { still = false, light = false, onLayout
     renderer.render(scene, camera);
   };
 
+  const fitCanvas = () => {
+    renderer.setPixelRatio(pixelRatioFor(size.w, size.h, light));
+    renderer.setSize(size.w, size.h, false);
+  };
+  /** Sharpness is shared, so the other scene may have changed it too. */
+  const refit = () => {
+    if (pixelRatioFor(size.w, size.h, light) !== renderer.getPixelRatio()) fitCanvas();
+  };
   const loop = createFrameLoop({
     draw,
     isLively: (now) => openness !== wanted || now < livelyUntil,
+    onStrain: () => {
+      easeSharpness();
+      refit();
+    },
+    onFine: (ms) => {
+      restoreSharpness(ms);
+      refit();
+    },
   });
 
   const redrawIfIdle = () => {
@@ -820,11 +838,12 @@ export function createCubeScene(canvas, { still = false, light = false, onLayout
   applyGlow();
 
   return {
+    /** Resolves once the scene can be drawn without a pause. */
+    warmUp: () => warmUp(renderer, scene, camera, []),
     resize(w, h) {
       size.w = w;
       size.h = h;
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, light ? 1.75 : 2));
-      renderer.setSize(w, h, false);
+      fitCanvas();
       kit.setLineScale(Math.min(1.1, Math.max(0.6, w / 850)), w, h);
       redrawIfIdle();
     },

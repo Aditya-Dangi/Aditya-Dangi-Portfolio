@@ -104,9 +104,15 @@ export function DocamendShowcase() {
           light: window.matchMedia("(max-width: 720px)").matches,
           onLayout,
         });
+        await scene.warmUp();
       } catch {
         // No WebGL, or the chunk failed to load: show the steps as plain text.
         if (!cancelled) setFailed(true);
+        return;
+      }
+      // Left while it was getting ready.
+      if (cancelled) {
+        scene.dispose();
         return;
       }
 

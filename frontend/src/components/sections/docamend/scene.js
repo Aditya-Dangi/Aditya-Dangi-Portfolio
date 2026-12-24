@@ -21,6 +21,8 @@ import {
   WebGLRenderer,
 } from "three";
 import { createFrameLoop } from "../../../lib/frameLoop";
+import { easeSharpness, pixelRatioFor, restoreSharpness } from "../../../lib/sharpness";
+import { warmUp } from "../../../lib/warmUp";
 import { CROWD_VARIANTS, PAGE_RATIO, drawAgreement, drawCrowd } from "./pages";
 
 /**
@@ -73,6 +75,13 @@ const PORTRAIT = {
   new: [0.735, 0.3, 0.29],
 };
 
+/** Below this shape (width over height) landscape pages shrink, or they would overlap. */
+const ROOMY = 1.68;
+const fitted = (places, amount) =>
+  Object.fromEntries(
+    Object.entries(places).map(([name, [x, y, height]]) => [name, [x, y, height * Math.min(1, amount)]])
+  );
+
 const vertexShader = /* glsl */ `
   #ifdef CROWD
     attribute vec4 look;
@@ -110,6 +119,7 @@ const vertexShader = /* glsl */ `
 
 const fragmentShader = /* glsl */ `
   uniform sampler2D page;
+  uniform float crispness;
   uniform vec3 backdrop;
   uniform vec3 accent;
   varying vec2 vPage;
@@ -121,10 +131,12 @@ const fragmentShader = /* glsl */ `
   void main() {
     vec3 facing = gl_FrontFacing ? vFacing : -vFacing;
     float light = 0.4 + 0.62 * clamp(dot(facing, normalize(vec3(-0.25, 0.5, 1.0))), 0.0, 1.0);
-    vec3 paper = gl_FrontFacing ? texture2D(page, vPage).rgb : vec3(0.72, 0.72, 0.78);
+    vec3 paper = gl_FrontFacing ? texture2D(page, vPage, crispness).rgb : vec3(0.72, 0.72, 0.78);
     vec3 color = paper * light;
-    // A thin shaded edge keeps stacked sheets apart.
-    color *= mix(0.42, 1.0, smoothstep(0.0, EDGE, min(vEdge.x, vEdge.y * 1.414)));
+    // A thin shaded edge keeps stacked sheets apart: a fine line up close,
+    // never more than EDGE of the page from afar.
+    float inward = min(vEdge.x, vEdge.y * 1.414);
+    color *= mix(0.42, 1.0, smoothstep(0.0, min(EDGE, fwidth(inward) * 3.0), inward));
     color = mix(color, color * accent * 2.6 + accent * 0.12, vGlow * 0.75);
     gl_FragColor = vec4(mix(color, backdrop, vDim), 1.0);
     #include <colorspace_fragment>
@@ -159,6 +171,8 @@ export function createDocamendScene(canvas, { stage, light = false, onLayout }) 
   camera.position.z = CAMERA_Z;
 
   const sheet = new PlaneGeometry(1, PAGE_RATIO, 14, 14);
+  // Finer print only pays off when there are pixels to spare; otherwise it flickers.
+  const crispness = { value: 0 };
   const createPaper = (map, options) =>
     new ShaderMaterial({
       vertexShader,
@@ -169,13 +183,15 @@ export function createDocamendScene(canvas, { stage, light = false, onLayout }) 
         backdrop: { value: theme.backdrop },
         accent: { value: theme.accent },
         look: { value: new Vector4() },
+        crispness,
       },
       ...options,
     });
 
   /* ---- the crowd --------------------------------------------------------- */
   const COUNT = light ? 30 : 56;
-  let crowdMap = drawCrowd(theme.accent);
+  const crowdWidth = light ? 384 : 640;
+  let crowdMap = drawCrowd(theme.accent, crowdWidth);
   const crowdGeometry = sheet.clone();
   const looks = new InstancedBufferAttribute(new Float32Array(COUNT * 4), 4).setUsage(DynamicDrawUsage);
   crowdGeometry.setAttribute("look", looks);
@@ -190,7 +206,7 @@ export function createDocamendScene(canvas, { stage, light = false, onLayout }) 
 
   /* ---- the two agreements ------------------------------------------------ */
   const createAgreement = (version, place) => {
-    const { texture, lines, words } = drawAgreement(version, light ? 1000 : 1400);
+    const { texture, lines, words } = drawAgreement(version, light ? 1200 : 1536);
     const mesh = new Mesh(sheet, createPaper(texture, { defines: { EDGE: "0.004" } }));
     mesh.frustumCulled = false;
     root.add(mesh);
@@ -406,26 +422,46 @@ export function createDocamendScene(canvas, { stage, light = false, onLayout }) 
     update(dt);
     renderer.render(scene, camera);
   };
+  const fitCanvas = () => {
+    const ratio = pixelRatioFor(size.w, size.h, light);
+    crispness.value = -0.6 * Math.min(1, Math.max(0, ratio / (window.devicePixelRatio || 1) - 1));
+    renderer.setPixelRatio(ratio);
+    renderer.setSize(size.w, size.h, false);
+  };
+  /** Sharpness is shared, so the other scene may have changed it too. */
+  const refit = () => {
+    if (pixelRatioFor(size.w, size.h, light) !== renderer.getPixelRatio()) fitCanvas();
+  };
   const loop = createFrameLoop({
     draw,
     isLively: (now) => progress !== wanted || now < livelyUntil,
+    onStrain: () => {
+      easeSharpness();
+      refit();
+    },
+    onFine: (ms) => {
+      restoreSharpness(ms);
+      refit();
+    },
   });
 
   return {
+    /** Resolves once the scene can be drawn without a pause. */
+    warmUp: () =>
+      warmUp(renderer, scene, camera, [crowdMap, ...agreements.map(({ texture }) => texture)]),
     resize(w, h) {
       Object.assign(size, { w, h });
-      places = w / h > 1.05 ? LANDSCAPE : PORTRAIT;
+      places = w / h > 1.05 ? fitted(LANDSCAPE, w / h / ROOMY) : PORTRAIT;
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, light ? 1.75 : 2));
-      renderer.setSize(w, h, false);
+      fitCanvas();
       if (!loop.running) draw(0);
     },
     setRunning: loop.setRunning,
     refreshTheme() {
       theme = readTheme(stage);
       crowdMap.dispose();
-      crowdMap = drawCrowd(theme.accent);
+      crowdMap = drawCrowd(theme.accent, crowdWidth);
       crowd.material.uniforms.page.value = crowdMap;
       [crowd, ...agreements.map(({ mesh }) => mesh)].forEach(({ material }) => {
         material.uniforms.backdrop.value = theme.backdrop;

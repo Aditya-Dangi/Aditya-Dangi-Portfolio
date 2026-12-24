@@ -824,6 +824,53 @@
   }
 }
 
+/* Turns about an axis half a letter behind the text, so the letter is the
+   front of a cube. The other two sides only exist while it turns. */
+.kinetic__cube {
+  position: relative;
+  display: inline-block;
+  pointer-events: none;
+}
+
+.kinetic__cube.is-turning {
+  --axis: 50% 50% -0.46em;
+  transform-origin: var(--axis);
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+  animation: letter-turn calc(900ms * var(--motion-scale)) both;
+}
+
+.kinetic__cube.is-turning::before,
+.kinetic__cube.is-turning::after {
+  content: attr(data-face);
+  position: absolute;
+  inset: 0;
+  transform: rotateX(-180deg);
+  transform-origin: var(--axis);
+  backface-visibility: hidden;
+}
+
+.kinetic__cube.is-turning::before {
+  color: var(--accent);
+  transform: rotateX(-90deg);
+}
+
+/* Rests a moment on the coloured side. */
+@keyframes letter-turn {
+  from {
+    transform: perspective(5em) translateZ(-0.46em) rotateX(0deg);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.2, 1);
+  }
+  44%,
+  54% {
+    transform: perspective(5em) translateZ(-0.46em) rotateX(90deg);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.2, 1);
+  }
+  to {
+    transform: perspective(5em) translateZ(-0.46em) rotateX(180deg);
+  }
+}
+
 /* -------------------------------------------------------------------------
    Empty state
    ---------------------------------------------------------------------- */

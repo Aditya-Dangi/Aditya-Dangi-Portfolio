@@ -34,7 +34,7 @@ const clauses = (version) => [
 const finish = (canvas) => {
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
-  texture.anisotropy = 8;
+  texture.anisotropy = 16;
   return texture;
 };
 
@@ -42,7 +42,8 @@ const createCanvas = (width, height) => {
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
-  return [canvas, canvas.getContext("2d")];
+  // Kept in ordinary memory: WebGL copies it from there several times faster.
+  return [canvas, canvas.getContext("2d", { willReadFrequently: true })];
 };
 
 /**
@@ -52,7 +53,7 @@ const createCanvas = (width, height) => {
  *   `lines` covers the whole rent clause and `words` the figures in it, as
  *   [x, y, width, height] fractions of the page, measured from its top left.
  */
-export function drawAgreement(version, width = 1400) {
+export function drawAgreement(version, width) {
   const height = Math.round(width * PAGE_RATIO);
   const [canvas, c] = createCanvas(width, height);
   const u = width / 1000;
@@ -126,7 +127,7 @@ export function drawAgreement(version, width = 1400) {
 export const CROWD_VARIANTS = 4;
 
 /** Pages only ever seen from a distance: text as strokes, pictures in a pale `accent`. */
-export function drawCrowd(accent, width = 300) {
+export function drawCrowd(accent, width) {
   const picture = new Color(PAPER).lerp(accent, 0.28).getStyle();
   const height = Math.round(width * PAGE_RATIO);
   const [canvas, c] = createCanvas(width * CROWD_VARIANTS, height);
@@ -149,7 +150,7 @@ export function drawCrowd(accent, width = 300) {
     }
     if (variant === 1) {
       c.strokeStyle = FADED;
-      c.lineWidth = 1.5;
+      c.lineWidth = width * 0.005;
       for (let row = 0; row < 4; row += 1) c.strokeRect(x + inset, height * (0.43 + row * 0.05), full, height * 0.05);
     }
     if (variant === 3) {

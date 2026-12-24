@@ -194,8 +194,11 @@
   visibility: visible;
 }
 
+/* Whole pixels, or the text turns soft. The plain values are for older browsers. */
 .cube__label--right {
   text-align: right;
+  translate: -100%;
+  translate: round(-100%, 1px);
 }
 
 .cube__label.is-active {
@@ -209,6 +212,7 @@
   border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--surface-1) 88%, transparent);
   transform: translateY(-50%);
+  transform: translateY(round(-50%, 1px));
   transition: border-color 160ms var(--ease-out), background-color 160ms var(--ease-out);
 }
 

@@ -2,13 +2,11 @@ import React, { useEffect, useRef } from "react";
 import { cn } from "../../lib/cn";
 import { usePrefersReducedMotion } from "../../hooks/useMediaQuery";
 
-const REST = { stretch: 100, weight: 680 };
-
 /**
- * Display text whose letters respond to the pointer through the variable
- * font's width and weight axes. Width is redistributed rather than added —
- * letters near the pointer widen by what the others give up — so the line
- * keeps its length and never reflows the layout around it.
+ * Display text whose letters turn over like small cubes as the pointer passes,
+ * showing an accent-coloured side on the way round. Each letter turns in its
+ * own place, so the text keeps its size, and a turn that has started always
+ * finishes, wherever the pointer goes.
  *
  * Decorative letters are hidden from assistive tech; the caller labels the
  * heading itself.
@@ -25,74 +23,32 @@ export function KineticText({ text, className }) {
     const canHover = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
     if (reduceMotion || !canHover) return undefined;
 
-    const letters = [...root.querySelectorAll("[data-letter]")];
-    const amounts = letters.map(() => 0);
-    let targets = letters.map(() => 0);
-    let centers = [];
-    let widths = letters.map(() => 1);
-    let frame = 0;
+    let last = null;
 
-    // Measured once per approach, at rest: reading live positions while the
-    // letters are changing width would feed the effect back into itself.
-    const measure = () => {
-      const boxes = letters.map((letter) => letter.getBoundingClientRect());
-      centers = boxes.map((box) => [box.left + box.width / 2, box.top + box.height / 2]);
-      widths = boxes.map((box) => box.width);
-    };
-
-    const tick = () => {
-      let moving = false;
-      // Weighted by letter width, so an "m" gives and takes more than an "i".
-      const total = widths.reduce((sum, width) => sum + width, 0);
-      const mean =
-        amounts.reduce((sum, value, index) => sum + value * widths[index], 0) / total;
-      letters.forEach((letter, index) => {
-        amounts[index] += (targets[index] - amounts[index]) * 0.14;
-        if (Math.abs(targets[index] - amounts[index]) > 0.002) moving = true;
-        const shift = amounts[index] - mean;
-        const stretch = Math.min(Math.max(REST.stretch + shift * 38, 62), 125);
-        const weight = Math.min(Math.max(REST.weight + shift * 220, 480), 800);
-        letter.style.fontVariationSettings = `"wdth" ${stretch.toFixed(1)}, "wght" ${weight.toFixed(0)}`;
-      });
-      frame = moving ? requestAnimationFrame(tick) : 0;
-    };
-    const run = () => {
-      if (!frame) frame = requestAnimationFrame(tick);
-    };
-
-    const onEnter = () => {
-      if (!frame) measure();
-    };
-    const onMove = (event) => {
-      if (!centers.length) measure();
-      const reach = root.offsetHeight * 1.5;
-      targets = centers.map(([x, y]) => {
-        const distance = Math.hypot(event.clientX - x, (event.clientY - y) * 0.7) / reach;
-        return Math.exp(-distance * distance);
-      });
-      run();
+    const onOver = (event) => {
+      const letter = event.target.closest("[data-letter]");
+      if (!letter || letter === last) return;
+      const word = [...letter.parentNode.children];
+      const to = word.indexOf(letter);
+      const from = word.indexOf(last);
+      last = letter;
+      // A fast pointer jumps over letters; the ones in between turn as well.
+      const passed = from < 0 ? [letter] : word.slice(Math.min(from + 1, to), Math.max(from, to + 1));
+      passed.forEach((each) => each.firstChild.classList.add("is-turning"));
     };
     const onLeave = () => {
-      targets = letters.map(() => 0);
-      run();
+      last = null;
     };
-    const forget = () => {
-      centers = [];
-    };
+    const onEnd = (event) => event.target.classList.remove("is-turning");
 
-    root.addEventListener("pointerenter", onEnter);
-    root.addEventListener("pointermove", onMove, { passive: true });
+    root.addEventListener("pointerover", onOver);
     root.addEventListener("pointerleave", onLeave);
-    window.addEventListener("resize", forget);
-    window.addEventListener("scroll", forget, { passive: true });
+    root.addEventListener("animationend", onEnd);
 
     return () => {
-      cancelAnimationFrame(frame);
-      root.removeEventListener("pointerenter", onEnter);
-      root.removeEventListener("pointermove", onMove);
+      root.removeEventListener("pointerover", onOver);
       root.removeEventListener("pointerleave", onLeave);
-      window.removeEventListener("resize", forget);
-      window.removeEventListener("scroll", forget);
+      root.removeEventListener("animationend", onEnd);
     };
   }, [reduceMotion]);
 
@@ -109,7 +65,9 @@ export function KineticText({ text, className }) {
               style={{ "--letter-index": position++ }}
               data-letter
             >
-              {letter}
+              <span className="kinetic__cube" data-face={letter}>
+                {letter}
+              </span>
             </span>
           ))}
         </span>

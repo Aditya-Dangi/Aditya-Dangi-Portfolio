@@ -80,6 +80,11 @@ const LABEL_WIDTH = 150;
 const CARD_WIDTH = 236;
 const LABEL_HEIGHT = 50;
 const CARD_HEIGHT = 94;
+/** Parts bob by less than this; their labels hold still so the text stays sharp. */
+const SLACK = 5;
+
+/** `held`, moved only as far as it takes to be within SLACK of `wanted`. */
+const follow = (held, wanted) => Math.min(wanted + SLACK, Math.max(wanted - SLACK, held));
 
 const FIRST_OPEN_MS = 1500;
 const STAY_OPEN_MS = 24000;
@@ -122,12 +127,25 @@ export function HeroCube() {
     );
     let lastLabels;
     const lastPlace = {};
+    const held = {};
+    const shownAt = {};
+    let lastLayout = 0;
 
     // Written straight to the DOM: this runs on every frame.
     const onLayout = ({ shown, unit, width, points, lifts }) => {
       // Read before anything is written, while the layout is still current.
       const stage = canvasRef.current.getBoundingClientRect();
       const covered = Math.max(0, header - stage.top);
+      // Text is only sharp on whole pixels of the screen, and the stage may sit between two.
+      const onPixel = (value, start) => Math.round(value + start) - start;
+      // It glides there, so a label neither jumps by pixels nor rests between two.
+      const now = performance.now();
+      const pace = reduceMotion || now - lastLayout > 100 ? 1 : 1 - Math.exp((lastLayout - now) / 70);
+      lastLayout = now;
+      const glide = (from, to) => {
+        const next = from === undefined ? to : from + (to - from) * pace;
+        return Math.abs(to - next) < 0.04 ? to : next;
+      };
       // Setting it restyles every label, so only while it changes.
       const labels = shown.toFixed(3);
       if (labels !== lastLabels) host.style.setProperty("--labels", labels);
@@ -136,22 +154,28 @@ export function HeroCube() {
       const scale = Math.min(1.25, Math.max(0.7, unit / 73));
       PARTS.forEach(({ id, offset, align }) => {
         const [x, y] = points[id];
+        const [heldX, heldY] = (!reduceMotion && held[id]) || points[id];
+        held[id] = [follow(heldX, x), follow(heldY, y)];
         const room = LABEL_WIDTH + (CARD_WIDTH - LABEL_WIDTH) * lifts[id];
         const limit = align === "right" ? Infinity : width - room;
-        const endX = Math.min(x + offset[0] * scale, limit);
+        const toX = onPixel(Math.min(held[id][0] + offset[0] * scale, limit), stage.left);
         // An opened card also keeps clear of the page header above it.
         const half = (LABEL_HEIGHT + (CARD_HEIGHT - LABEL_HEIGHT) * lifts[id]) / 2;
         const top = half + (covered + 6) * lifts[id];
-        const endY = Math.max(top, Math.min(y + offset[1] * scale, stage.height - half));
+        const toY = onPixel(
+          Math.max(top, Math.min(held[id][1] + offset[1] * scale, stage.height - half)),
+          stage.top
+        );
+        const endX = glide(shownAt[id]?.[0], toX);
+        const endY = glide(shownAt[id]?.[1], toY);
+        shownAt[id] = [endX, endY];
         const label = labelRefs.current[id];
         const line = lineRefs.current[id];
         if (!label || !line) return;
-        // Labels drift slowly; most frames would not move them a visible amount.
-        const place = [x, y, endX, endY].map((value) => value.toFixed(1)).join(" ");
+        const place = [x, y, endX, endY].map((value) => value.toFixed(2)).join(" ");
         if (place === lastPlace[id]) return;
         lastPlace[id] = place;
-        const shift = align === "right" ? "-100%" : "0";
-        label.style.transform = `translate(${endX.toFixed(1)}px, ${endY.toFixed(1)}px) translateX(${shift})`;
+        label.style.transform = `translate(${endX.toFixed(3)}px, ${endY.toFixed(3)}px)`;
         line.firstChild.setAttribute("d", `M${x.toFixed(1)} ${y.toFixed(1)}L${endX.toFixed(1)} ${endY.toFixed(1)}`);
         line.lastChild.setAttribute("cx", x.toFixed(1));
         line.lastChild.setAttribute("cy", y.toFixed(1));
@@ -170,9 +194,15 @@ export function HeroCube() {
           light: window.matchMedia("(max-width: 720px)").matches,
           onLayout,
         });
+        await scene.warmUp();
       } catch {
         // No WebGL, or the chunk failed to load: keep the drawn logo.
         if (!cancelled) setStatus("failed");
+        return;
+      }
+      // Left while it was getting ready.
+      if (cancelled) {
+        scene.dispose();
         return;
       }
       sceneRef.current = scene;

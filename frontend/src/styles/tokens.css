@@ -7,15 +7,16 @@
 
 :root {
   /* ---- Typography -------------------------------------------------- */
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+  /* One variable family for everything. Archivo carries a width axis as well
+     as weight, which is what the hero name animates. */
+  --font-sans: "Archivo", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
     Helvetica, Arial, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, "SF Mono",
-    Menlo, Consolas, monospace;
+  --stretch-display: 112%;
 
   /* Fluid display sizes, static UI sizes. Clamp keeps large type readable
      on small screens without a cascade of breakpoint overrides. */
-  --text-display: clamp(2.75rem, 1.6rem + 5.1vw, 5rem);
-  --text-h1: clamp(2.15rem, 1.35rem + 3.4vw, 3.5rem);
+  --text-display: clamp(3rem, 1.4rem + 7vw, 8rem);
+  --text-h1: clamp(2.5rem, 1.5rem + 4.2vw, 5rem);
   --text-h2: clamp(1.65rem, 1.25rem + 1.7vw, 2.25rem);
   --text-h3: clamp(1.15rem, 1.03rem + 0.5vw, 1.375rem);
   --text-lg: 1.125rem;
@@ -31,7 +32,7 @@
 
   --tracking-tighter: -0.035em;
   --tracking-tight: -0.02em;
-  --tracking-normal: -0.01em;
+  --tracking-normal: 0;
   --tracking-wide: 0.08em;
   --tracking-widest: 0.14em;
 
@@ -58,16 +59,16 @@
   --space-32: 8rem;
 
   /* Vertical rhythm between page sections, fluid across viewports. */
-  --section-y: clamp(4.5rem, 3rem + 7vw, 8rem);
-  --gutter: clamp(1.125rem, 0.6rem + 2vw, 2rem);
+  --section-y: clamp(5rem, 3rem + 8vw, 10rem);
+  --gutter: clamp(1.125rem, 4vw, 4rem);
 
   /* ---- Radii --------------------------------------------------------- */
-  --radius-xs: 4px;
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
-  --radius-2xl: 22px;
+  --radius-xs: 3px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 10px;
+  --radius-2xl: 14px;
   --radius-full: 999px;
 
   /* ---- Icon sizing --------------------------------------------------- */
@@ -83,11 +84,9 @@
   --control-lg: 2.75rem;
 
   /* ---- Layout -------------------------------------------------------- */
-  --max-width: 1160px;
+  --max-width: 1680px;
   --max-width-prose: 68ch;
-  --header-h: 60px;
-  --rail-w: 232px;
-  --rail-w-collapsed: 68px;
+  --header-h: 64px;
 
   /* ---- Motion -------------------------------------------------------- */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -105,7 +104,6 @@
   /* ---- Z-index scale -------------------------------------------------- */
   --z-base: 1;
   --z-sticky: 30;
-  --z-rail: 40;
   --z-header: 50;
   --z-drawer: 60;
   --z-overlay: 70;
@@ -117,7 +115,7 @@
 }
 
 /* =========================================================================
-   Dark theme (default) — layered surfaces rather than flat black.
+   Dark theme (default) — green-black ink with a vermilion accent.
    Each surface step is a real, slightly lighter plane so cards read as
    stacked material instead of outlined rectangles.
    ========================================================================= */
@@ -125,49 +123,49 @@
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --bg-canvas: #08090b;
-  --bg-subtle: #0b0c0f;
-  --surface-1: #101114;
-  --surface-2: #16181c;
-  --surface-3: #1c1f24;
-  --surface-inset: #0a0b0d;
+  --bg-canvas: #0b0e0d;
+  --bg-subtle: #0e1211;
+  --surface-1: #121716;
+  --surface-2: #181e1c;
+  --surface-3: #202725;
+  --surface-inset: #0d1110;
   --surface-hover: rgba(255, 255, 255, 0.04);
   --surface-active: rgba(255, 255, 255, 0.07);
 
-  --scrim: rgba(4, 5, 7, 0.62);
-  --glass: rgba(12, 13, 16, 0.72);
+  --scrim: rgba(4, 6, 5, 0.66);
+  --glass: rgba(11, 14, 13, 0.78);
 
-  --text-primary: #f4f5f6;
-  --text-secondary: #a8afb9;
+  --text-primary: #f0f3ee;
+  --text-secondary: #aab3ad;
   /* Chosen so tertiary text clears WCAG AA (4.5:1) on every dark surface,
      including the lightest one (--surface-3): 4.88:1. */
-  --text-tertiary: #848c9a;
-  --text-inverted: #0a0b0d;
-  --text-on-accent: #ffffff;
+  --text-tertiary: #87918b;
+  --text-inverted: #0b0e0d;
+  --text-on-accent: #1a0b06;
 
   --border-subtle: rgba(255, 255, 255, 0.06);
   --border: rgba(255, 255, 255, 0.1);
   --border-strong: rgba(255, 255, 255, 0.17);
 
-  --accent: #7c86f5;
-  --accent-hover: #8f98ff;
-  --accent-active: #6b76ea;
-  --accent-soft: rgba(124, 134, 245, 0.14);
-  --accent-soft-hover: rgba(124, 134, 245, 0.22);
-  --accent-border: rgba(124, 134, 245, 0.32);
-  --accent-glow: rgba(124, 134, 245, 0.35);
+  --accent: #ff7d5c;
+  --accent-hover: #ff957a;
+  --accent-active: #ef6844;
+  --accent-soft: rgba(255, 125, 92, 0.12);
+  --accent-soft-hover: rgba(255, 125, 92, 0.2);
+  --accent-border: rgba(255, 125, 92, 0.38);
+  --accent-glow: rgba(255, 125, 92, 0.3);
 
-  --amber: #e5b567;
-  --amber-soft: rgba(229, 181, 103, 0.14);
-  --emerald: #4ec08a;
-  --emerald-soft: rgba(78, 192, 138, 0.14);
+  --amber: #e9b55c;
+  --amber-soft: rgba(233, 181, 92, 0.14);
+  --emerald: #3fc3a0;
+  --emerald-soft: rgba(63, 195, 160, 0.14);
   --rose: #f2789a;
   --rose-soft: rgba(242, 120, 154, 0.14);
 
   /* Solid neutral used for "primary contrast" buttons. */
-  --solid-bg: #f4f5f6;
+  --solid-bg: #f0f3ee;
   --solid-bg-hover: #ffffff;
-  --solid-text: #0a0b0d;
+  --solid-text: #0b0e0d;
 
   --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.5);
   --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.45);
@@ -179,33 +177,30 @@
 
   --ring: 0 0 0 2px var(--bg-canvas), 0 0 0 4px var(--accent);
 
-  --grid-line: rgba(255, 255, 255, 0.028);
-  --aurora-1: rgba(124, 134, 245, 0.18);
-  --aurora-2: rgba(229, 181, 103, 0.09);
 }
 
 /* =========================================================================
-   Light theme — warm-neutral paper, shadows carry the elevation.
+   Light theme — cool paper with the same vermilion, darkened for AA.
    ========================================================================= */
 [data-theme="light"] {
   color-scheme: light;
 
-  --bg-canvas: #ffffff;
-  --bg-subtle: #fafafa;
+  --bg-canvas: #f7f8f6;
+  --bg-subtle: #f1f3f0;
   --surface-1: #ffffff;
-  --surface-2: #f7f7f8;
-  --surface-3: #f1f1f4;
-  --surface-inset: #f6f6f7;
+  --surface-2: #f1f3f0;
+  --surface-3: #e9ebe7;
+  --surface-inset: #f1f3f0;
   --surface-hover: rgba(9, 9, 11, 0.035);
   --surface-active: rgba(9, 9, 11, 0.06);
 
   --scrim: rgba(24, 24, 27, 0.35);
-  --glass: rgba(255, 255, 255, 0.78);
+  --glass: rgba(247, 248, 246, 0.82);
 
-  --text-primary: #0d0e11;
-  --text-secondary: #52555e;
+  --text-primary: #101412;
+  --text-secondary: #4c534e;
   /* AA on every light surface, down to --surface-3: 4.71:1. */
-  --text-tertiary: #676b78;
+  --text-tertiary: #646a64;
   --text-inverted: #ffffff;
   --text-on-accent: #ffffff;
 
@@ -213,22 +208,22 @@
   --border: rgba(9, 9, 11, 0.11);
   --border-strong: rgba(9, 9, 11, 0.2);
 
-  --accent: #4f46e5;
-  --accent-hover: #443bd8;
-  --accent-active: #3a32c4;
-  --accent-soft: rgba(79, 70, 229, 0.08);
-  --accent-soft-hover: rgba(79, 70, 229, 0.13);
-  --accent-border: rgba(79, 70, 229, 0.26);
-  --accent-glow: rgba(79, 70, 229, 0.22);
+  --accent: #c93f1a;
+  --accent-hover: #b53614;
+  --accent-active: #9c2d0f;
+  --accent-soft: rgba(201, 63, 26, 0.08);
+  --accent-soft-hover: rgba(201, 63, 26, 0.14);
+  --accent-border: rgba(201, 63, 26, 0.32);
+  --accent-glow: rgba(201, 63, 26, 0.2);
 
-  --amber: #a16207;
+  --amber: #a86a00;
   --amber-soft: rgba(161, 98, 7, 0.1);
-  --emerald: #047857;
+  --emerald: #0b7a5e;
   --emerald-soft: rgba(4, 120, 87, 0.1);
   --rose: #be123c;
   --rose-soft: rgba(190, 18, 60, 0.1);
 
-  --solid-bg: #101114;
+  --solid-bg: #101412;
   --solid-bg-hover: #26282e;
   --solid-text: #ffffff;
 
@@ -241,9 +236,6 @@
 
   --ring: 0 0 0 2px var(--bg-canvas), 0 0 0 4px var(--accent);
 
-  --grid-line: rgba(9, 9, 11, 0.035);
-  --aurora-1: rgba(79, 70, 229, 0.1);
-  --aurora-2: rgba(161, 98, 7, 0.06);
 }
 
 /* =========================================================================
@@ -267,7 +259,7 @@
 
   --text-primary: #2f2a1f;
   --text-secondary: #5c5340;
-  --text-tertiary: #766c55;
+  --text-tertiary: #655c47;
   --text-inverted: #f8f3e9;
   --text-on-accent: #ffffff;
 
@@ -275,9 +267,9 @@
   --border: rgba(47, 42, 31, 0.12);
   --border-strong: rgba(47, 42, 31, 0.21);
 
-  --accent: #97652f;
-  --accent-hover: #855a29;
-  --accent-active: #714a22;
+  --accent: #7f5120;
+  --accent-hover: #6f461b;
+  --accent-active: #5e3b16;
   --accent-soft: rgba(151, 101, 47, 0.1);
   --accent-soft-hover: rgba(151, 101, 47, 0.16);
   --accent-border: rgba(151, 101, 47, 0.3);
@@ -303,9 +295,6 @@
 
   --ring: 0 0 0 2px var(--bg-canvas), 0 0 0 4px var(--accent);
 
-  --grid-line: rgba(47, 42, 31, 0.045);
-  --aurora-1: rgba(151, 101, 47, 0.12);
-  --aurora-2: rgba(138, 106, 31, 0.07);
 }
 
 /* =========================================================================
@@ -329,7 +318,7 @@
 
   --text-primary: #f2e6d8;
   --text-secondary: #c2a98d;
-  --text-tertiary: #a08669;
+  --text-tertiary: #af9578;
   --text-inverted: #1a120b;
   --text-on-accent: #1a120b;
 
@@ -365,9 +354,6 @@
 
   --ring: 0 0 0 2px var(--bg-canvas), 0 0 0 4px var(--accent);
 
-  --grid-line: rgba(255, 230, 216, 0.03);
-  --aurora-1: rgba(217, 154, 78, 0.18);
-  --aurora-2: rgba(111, 170, 118, 0.08);
 }
 
 /* =========================================================================
@@ -391,7 +377,7 @@
 
   --text-primary: #e6edf5;
   --text-secondary: #93a7bd;
-  --text-tertiary: #71879e;
+  --text-tertiary: #879cb2;
   --text-inverted: #0a0f16;
   --text-on-accent: #0a0f16;
 
@@ -427,9 +413,6 @@
 
   --ring: 0 0 0 2px var(--bg-canvas), 0 0 0 4px var(--accent);
 
-  --grid-line: rgba(230, 237, 245, 0.03);
-  --aurora-1: rgba(94, 179, 214, 0.18);
-  --aurora-2: rgba(214, 163, 94, 0.09);
 }
 
 /* =========================================================================
@@ -491,9 +474,6 @@
 
   --ring: 0 0 0 2px var(--bg-canvas), 0 0 0 4px var(--accent);
 
-  --grid-line: rgba(255, 255, 255, 0.08);
-  --aurora-1: rgba(47, 107, 255, 0.16);
-  --aurora-2: rgba(0, 230, 118, 0.08);
 }
 
 /* =========================================================================

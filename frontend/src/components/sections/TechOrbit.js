@@ -4,22 +4,20 @@ import { cn } from "../../lib/cn";
 import { FallbackSkillIcon, skillIcons } from "../../config/skillIcons";
 import { RINGS, TECHNOLOGIES } from "../../data/techStack";
 import { usePrefersReducedMotion } from "../../hooks/useMediaQuery";
-import { Dialog } from "../ui";
-import { TechDetailContent } from "./TechDetailContent";
 
 /**
- * Ring radius as a percentage of the stage's inline size (`cqi`), outer
- * rings larger. Gaps between consecutive rings must stay comfortably above
- * the node's max diameter (see `.techorbit__node` in sections.css, 6cqi) —
- * nothing prevents two different rings' nodes from landing at the same
- * angle, so a gap smaller than a node causes real overlap. The outermost
+ * Ring radius as a percentage of the stage's inline size (`cqi`), one entry
+ * per ring in `RINGS` — a missing one would put two rings on the same circle.
+ * Nodes of neighbouring rings often pass at the same angle, so a gap has to
+ * fit half a node, half a hovered one (12% larger) and its glow: about 6cqi
+ * for the 5.2cqi node in sections.css. The outermost
  * value also needs enough margin to 50 (the stage edge) to clear the node's
  * radius, or it gets clipped by the stage's `overflow: hidden`.
  */
-const RADIUS_PERCENT = [14, 21, 28, 35, 42];
+const RADIUS_PERCENT = [11.2, 18.2, 25.3, 32.3, 39.4, 46.4];
 
 /** Slow, alternating per-ring rotation so the orbit visibly moves. */
-const RING_DURATION_S = [46, 58, 70, 82, 94];
+const RING_DURATION_S = [46, 58, 70, 82, 94, 106];
 
 /** Golden angle stagger keeps each ring's first item from lining up in a spoke. */
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
@@ -54,27 +52,21 @@ const NODE_MOTION = {
  * (`config/skillIcons.js`) directly, so it stays in sync with the grid with
  * no duplicated data.
  *
- * Hovering (or focusing) a node pauses the whole orbit's rotation and draws
- * connector lines to its `related` nodes, using their actual rendered
- * positions — so the lines line up regardless of where rotation happened to
- * stop. Clicking/tapping a node opens its detail dialog (`activeName`) and,
- * while that's open, shows the same highlight/lines — `activeName` is the
- * single source of truth for "selected", so its existing open/close
- * lifecycle (Escape, the close button, clicking the scrim) is what clears
- * the highlight too. No separate "pinned" state, no extra listeners.
+ * Highlighting a node pauses the whole orbit's rotation and draws connector
+ * lines to its `related` nodes, using their actual rendered positions — so the
+ * lines line up regardless of where rotation happened to stop.
+ *
+ * @param {object} props
+ * @param {string | null} props.highlighted technology to highlight, owned by `Skills`
+ * @param {(name: string | null) => void} props.onHover
+ * @param {(name: string) => void} props.onOpen
  */
-export function TechOrbit() {
+export function TechOrbit({ highlighted, onHover, onOpen }) {
   const reduceMotion = usePrefersReducedMotion();
-  const [hovered, setHovered] = useState(null);
-  const [activeName, setActiveName] = useState(null);
   const [links, setLinks] = useState([]);
 
   const stageRef = useRef(null);
   const nodeRefs = useRef({});
-
-  // A live hover always wins; once the pointer leaves, whatever dialog is
-  // open (if any) reappears underneath it.
-  const displayedName = hovered ?? activeName;
 
   const rings = useMemo(
     () => RINGS.map((ring, index) => ({ ...ring, nodes: ringNodes(ring, index) })),
@@ -82,18 +74,18 @@ export function TechOrbit() {
   );
 
   const relatedSet = useMemo(() => {
-    if (!displayedName) return null;
-    return new Set(TECHNOLOGIES[displayedName]?.related ?? []);
-  }, [displayedName]);
+    if (!highlighted) return null;
+    return new Set(TECHNOLOGIES[highlighted]?.related ?? []);
+  }, [highlighted]);
 
   useLayoutEffect(() => {
-    if (!displayedName) {
+    if (!highlighted) {
       setLinks([]);
       return;
     }
 
     const stage = stageRef.current;
-    const originEl = nodeRefs.current[displayedName];
+    const originEl = nodeRefs.current[highlighted];
     if (!stage || !originEl) return;
 
     const stageRect = stage.getBoundingClientRect();
@@ -106,29 +98,29 @@ export function TechOrbit() {
     };
 
     const origin = point(originEl);
-    const related = TECHNOLOGIES[displayedName]?.related ?? [];
+    const related = TECHNOLOGIES[highlighted]?.related ?? [];
     const nextLinks = related
       .map((name) => nodeRefs.current[name])
       .filter(Boolean)
       .map((el) => ({ origin, target: point(el) }));
 
     setLinks(nextLinks);
-  }, [displayedName]);
+  }, [highlighted]);
 
   let globalIndex = 0;
 
   return (
     <div className="techorbit">
       <div
-        className="techorbit__stage"
+        className={cn("techorbit__stage", highlighted && "is-paused")}
         ref={stageRef}
         /* Safety net: per-node onPointerLeave can miss a clean handoff (a fast
            pointer exit past a node's small hit area, or the node shifting out
            from under a stationary cursor when rotation resumes) and leave
-           `hovered` stuck. Clearing here too guarantees it resets whenever the
+           the highlight stuck. Clearing here too guarantees it resets whenever the
            pointer actually leaves the stage, regardless of what happened
            between nodes. */
-        onPointerLeave={() => setHovered(null)}
+        onPointerLeave={() => onHover(null)}
       >
         <div className="techorbit__hub" aria-hidden="true">
           <span className="techorbit__hub-count">{Object.keys(TECHNOLOGIES).length}</span>
@@ -174,7 +166,7 @@ export function TechOrbit() {
                 const delayIndex = globalIndex++;
                 const entry = TECHNOLOGIES[node.name];
                 const Icon = skillIcons[node.name] ?? FallbackSkillIcon;
-                const isActive = displayedName === node.name;
+                const isActive = highlighted === node.name;
                 const isRelated = !!relatedSet?.has(node.name);
                 const isDimmed = !!relatedSet && !isActive && !isRelated;
 
@@ -189,8 +181,8 @@ export function TechOrbit() {
                     variants={NODE_MOTION}
                     initial={reduceMotion ? false : "hidden"}
                     animate="visible"
-                    whileHover={reduceMotion ? undefined : { scale: 1.15 }}
-                    whileFocus={reduceMotion ? undefined : { scale: 1.15 }}
+                    whileHover={reduceMotion ? undefined : { scale: 1.12 }}
+                    whileFocus={reduceMotion ? undefined : { scale: 1.12 }}
                     whileTap={reduceMotion ? undefined : { scale: 0.95 }}
                     className={cn(
                       "techorbit__node",
@@ -209,14 +201,19 @@ export function TechOrbit() {
                        onClick opening the dialog below. Mouse keeps the normal
                        hover preview. */
                     onPointerEnter={(event) => {
-                      if (event.pointerType !== "touch") setHovered(node.name);
+                      if (event.pointerType !== "touch") onHover(node.name);
                     }}
                     onPointerLeave={(event) => {
-                      if (event.pointerType !== "touch") setHovered(null);
+                      if (event.pointerType !== "touch") onHover(null);
                     }}
-                    onFocus={() => setHovered(node.name)}
-                    onBlur={() => setHovered(null)}
-                    onClick={() => setActiveName(node.name)}
+                    /* Keyboard preview. Not onFocus: the dialog hands focus back
+                       to this node when it closes, and that must not count as
+                       hovering it again. */
+                    onKeyUp={(event) => {
+                      if (event.key === "Tab") onHover(node.name);
+                    }}
+                    onBlur={() => onHover(null)}
+                    onClick={() => onOpen(node.name)}
                     aria-label={`${node.name} — ${entry.levelLabel} · ${entry.category}`}
                   >
                     <span
@@ -243,20 +240,16 @@ export function TechOrbit() {
         always settles on the current technology.
       */}
       <div className="techorbit__caption" aria-live="polite">
-        {displayedName ? (
-          <p key={displayedName} className="techorbit__caption-text">
-            <strong>{displayedName}</strong> — {TECHNOLOGIES[displayedName].focus}
+        {highlighted ? (
+          <p key={highlighted} className="techorbit__caption-text">
+            <strong>{highlighted}</strong> — {TECHNOLOGIES[highlighted].focus}
           </p>
         ) : (
           <p className="techorbit__caption-hint">
-            Hover a technology to see how it connects.
+            Select a technology to see how it connects.
           </p>
         )}
       </div>
-
-      <Dialog open={!!activeName} onClose={() => setActiveName(null)} title={activeName} size="md">
-        {activeName && <TechDetailContent name={activeName} onSelectRelated={setActiveName} />}
-      </Dialog>
     </div>
   );
 }

@@ -9,17 +9,12 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { cn } from "../../lib/cn";
 import { useScrollSpy } from "../../hooks/useScrollSpy";
-import { useScrollProgress } from "../../hooks/useScrollProgress";
 import { useHotkeys } from "../../hooks/useHotkeys";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
-import { usePersistentState } from "../../hooks/usePersistentState";
 import { sectionIds } from "../../config/navigation";
 import { TopBar } from "./TopBar";
-import { SideRail } from "./SideRail";
 import { BackToTop } from "./BackToTop";
-import { CursorGlow } from "./CursorGlow";
 import "./layout.css";
 
 /* Overlays are not needed for first paint, so they ship in their own chunks
@@ -56,8 +51,8 @@ function useLazyMount(open) {
 }
 
 /**
- * Application chrome: top bar, desktop rail, mobile drawer, command palette,
- * shortcut reference and the ambient background. Owns navigation state so
+ * Application chrome: top bar, mobile drawer, command palette and shortcut
+ * reference. Owns navigation state so
  * every navigation surface stays in sync from one place.
  *
  * @param {object} props
@@ -67,13 +62,8 @@ function useLazyMount(open) {
  */
 export function AppShell({ children, footer }) {
   const activeId = useScrollSpy(sectionIds);
-  const progress = useScrollProgress();
-  const isDesktop = useMediaQuery("(min-width: 1180px)");
+  const isDesktop = useMediaQuery("(min-width: 1024px)");
 
-  const [railCollapsed, setRailCollapsed] = usePersistentState(
-    "ad-portfolio-rail-collapsed",
-    false
-  );
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
@@ -109,35 +99,15 @@ export function AppShell({ children, footer }) {
 
   return (
     <AppShellContext.Provider value={context}>
-      <div
-        className={cn("shell", railCollapsed && "shell--rail-collapsed")}
-        data-active-section={activeId}
-      >
+      <div className="shell" data-active-section={activeId}>
         <a className="skip-link" href="#main-content">
           Skip to content
         </a>
 
-        <CursorGlow />
-
-        {/* Decorative background: a soft aurora wash plus a faint grid. */}
-        <div className="backdrop" aria-hidden="true">
-          <div className="backdrop__aurora backdrop__aurora--one" />
-          <div className="backdrop__aurora backdrop__aurora--two" />
-          <div className="backdrop__grid" />
-          <div className="backdrop__noise" />
-        </div>
-
         <TopBar
           activeId={activeId}
-          progress={progress}
           onOpenPalette={openPalette}
           onOpenDrawer={() => setDrawerOpen(true)}
-        />
-
-        <SideRail
-          activeId={activeId}
-          collapsed={railCollapsed}
-          onToggle={() => setRailCollapsed((value) => !value)}
         />
 
         <main id="main-content" className="shell__main" tabIndex={-1}>
@@ -162,7 +132,7 @@ export function AppShell({ children, footer }) {
           )}
         </Suspense>
 
-        <BackToTop progress={progress} />
+        <BackToTop />
       </div>
     </AppShellContext.Provider>
   );

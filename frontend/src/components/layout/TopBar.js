@@ -1,72 +1,77 @@
 import React, { memo } from "react";
-import { FiChevronRight, FiMenu, FiSearch } from "react-icons/fi";
+import { motion, useScroll } from "framer-motion";
+import { FiMenu, FiSearch } from "react-icons/fi";
 import { cn } from "../../lib/cn";
+import { LETTERS } from "../../lib/letters";
 import { scrollToSection } from "../../lib/scroll";
 import { sections } from "../../config/navigation";
 import { profile } from "../../data/portfolio";
-import { Button, IconButton, Kbd, Tooltip } from "../ui";
+import { Button, IconButton, Kbd } from "../ui";
 import { ThemeToggle } from "./ThemeToggle";
 
+/** ASD on the three faces of an isometric cube; matches public/favicon.svg. */
+function BrandMark() {
+  return (
+    <svg className="brand__mark" viewBox="0 0 64 64" aria-hidden="true">
+      <g className="brand__face brand__face--a">
+        <path d="M7 18L32 32.400V61L7 46.600Z" />
+        <path
+          className="brand__letter"
+          transform="matrix(0.416 0.24 0 0.4 9.500 23.500)"
+          d={LETTERS.A}
+        />
+      </g>
+      <g className="brand__face brand__face--s">
+        <path d="M32 3.600L57 18L32 32.400L7 18Z" />
+        <path
+          className="brand__letter"
+          transform="matrix(0.36 0.208 -0.36 0.208 33.800 8.200)"
+          d={LETTERS.S}
+        />
+      </g>
+      <g className="brand__face brand__face--d">
+        <path d="M57 18L32 32.400V61L57 46.600Z" />
+        <path
+          className="brand__letter"
+          transform="matrix(0.416 -0.24 0 0.4 35 34.500)"
+          d={LETTERS.D}
+        />
+      </g>
+    </svg>
+  );
+}
+
 /**
- * Sticky application bar: brand, live breadcrumb, inline section nav on
- * medium screens, command palette trigger, theme control and the mobile menu.
+ * Sticky application bar: brand, section nav, command palette trigger, theme
+ * control and the mobile menu. The reading-progress line is a motion value,
+ * so scrolling never re-renders the bar.
  *
  * @param {object} props
  * @param {string} props.activeId
- * @param {number} props.progress 0..1 reading progress
  * @param {() => void} props.onOpenPalette
  * @param {() => void} props.onOpenDrawer
  */
-export const TopBar = memo(function TopBar({
-  activeId,
-  progress,
-  onOpenPalette,
-  onOpenDrawer,
-}) {
-  const active = sections.find((section) => section.id === activeId) ?? sections[0];
+export const TopBar = memo(function TopBar({ activeId, onOpenPalette, onOpenDrawer }) {
+  const { scrollYProgress } = useScroll();
+
+  const goTo = (id) => (event) => {
+    event.preventDefault();
+    scrollToSection(id);
+  };
 
   return (
     <header className="topbar">
-      {/* Reading progress. Scale is cheap to animate and never triggers layout. */}
-      <div
+      <motion.div
         className="topbar__progress"
-        style={{ "--progress": progress }}
-        role="progressbar"
-        aria-label="Page reading progress"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.round(progress * 100)}
+        style={{ scaleX: scrollYProgress }}
+        aria-hidden="true"
       />
 
       <div className="topbar__inner">
-        <nav className="breadcrumbs" aria-label="Breadcrumb">
-          <ol>
-            <li>
-              <a
-                className="brand"
-                href="#overview"
-                onClick={(event) => {
-                  event.preventDefault();
-                  scrollToSection("overview");
-                }}
-              >
-                <span className="brand__mark" aria-hidden="true">
-                  AD
-                </span>
-                <span className="brand__name">{profile.name}</span>
-              </a>
-            </li>
-            <li className="breadcrumbs__sep" aria-hidden="true">
-              <FiChevronRight />
-            </li>
-            <li>
-              {/* Keyed so the label re-animates whenever the section changes. */}
-              <span className="breadcrumbs__current" key={active.id}>
-                {active.label}
-              </span>
-            </li>
-          </ol>
-        </nav>
+        <a className="brand" href="#overview" onClick={goTo("overview")}>
+          <BrandMark />
+          <span className="brand__name">{profile.name}</span>
+        </a>
 
         <nav className="topnav" aria-label="Primary">
           {sections.slice(1).map((section) => (
@@ -75,10 +80,7 @@ export const TopBar = memo(function TopBar({
               href={`#${section.id}`}
               className={cn("topnav__link", section.id === activeId && "is-active")}
               aria-current={section.id === activeId ? "true" : undefined}
-              onClick={(event) => {
-                event.preventDefault();
-                scrollToSection(section.id);
-              }}
+              onClick={goTo(section.id)}
             >
               {section.label}
             </a>
@@ -93,22 +95,11 @@ export const TopBar = memo(function TopBar({
             aria-label="Open command palette"
           >
             <FiSearch aria-hidden="true" />
-            <span className="search-trigger__label">Search</span>
             <span className="search-trigger__keys" aria-hidden="true">
               <Kbd>Ctrl</Kbd>
               <Kbd>K</Kbd>
             </span>
           </button>
-
-          <Tooltip label="Search & commands">
-            <IconButton
-              className="search-trigger-compact"
-              aria-label="Open command palette"
-              onClick={onOpenPalette}
-            >
-              <FiSearch />
-            </IconButton>
-          </Tooltip>
 
           <ThemeToggle />
 

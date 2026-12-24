@@ -25,7 +25,7 @@ export function GithubProfileCard({ profileUrl }) {
       href={data.html_url ?? profileUrl}
       target="_blank"
       rel="noreferrer"
-      aria-label={`${data.login} on GitHub — ${data.public_repos} public repositories, ${data.followers} followers`}
+      aria-label={`${data.login} on GitHub, ${data.public_repos} public repositories`}
     >
       <img
         className="github-card__avatar"
@@ -46,10 +46,12 @@ export function GithubProfileCard({ profileUrl }) {
             <FiBookOpen aria-hidden="true" />
             {data.public_repos} repos
           </li>
-          <li>
-            <FiUsers aria-hidden="true" />
-            {data.followers} followers
-          </li>
+          {data.followers > 0 && (
+            <li>
+              <FiUsers aria-hidden="true" />
+              {data.followers} followers
+            </li>
+          )}
           {joinedYear && <li>On GitHub since {joinedYear}</li>}
         </ul>
       </div>

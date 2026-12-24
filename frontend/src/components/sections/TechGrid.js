@@ -1,14 +1,12 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { cn } from "../../lib/cn";
 import { FallbackSkillIcon, skillIcons } from "../../config/skillIcons";
 import { CATEGORIES, CATEGORY_INFO, TECHNOLOGIES } from "../../data/techStack";
 import { useDebouncedValue } from "../../hooks/useDebouncedValue";
 import { usePrefersReducedMotion } from "../../hooks/useMediaQuery";
-import { Badge, Card, Dialog } from "../ui";
+import { Card } from "../ui";
 import { RatingDots } from "./RatingDots";
-import { TechDetailContent } from "./TechDetailContent";
-import { proficiencyTone } from "./proficiency";
 
 /**
  * Every technology, grouped by its `category` — read entirely from
@@ -49,19 +47,25 @@ function TechCard({ name, isHovered, isRelated, isDimmed, reduceMotion, onHover,
       <Card
         as="button"
         type="button"
-        variant="glass"
-        interactive
-        spotlight
-        padding="md"
+        padding="none"
         className={cn(
           "techgrid-card",
           isHovered && "is-hovered",
           isRelated && "is-related",
           isDimmed && "is-dimmed"
         )}
-        onPointerEnter={() => onHover(name)}
-        onPointerLeave={() => onHover(null)}
-        onFocus={() => onHover(name)}
+        // Touch fires enter without a matching leave; it only opens the dialog.
+        onPointerEnter={(event) => {
+          if (event.pointerType !== "touch") onHover(name);
+        }}
+        onPointerLeave={(event) => {
+          if (event.pointerType !== "touch") onHover(null);
+        }}
+        // Not onFocus: closing the dialog returns focus here, which would leave
+        // the rest of the grid dimmed.
+        onKeyUp={(event) => {
+          if (event.key === "Tab") onHover(name);
+        }}
         onBlur={() => onHover(null)}
         onClick={() => onOpen(name)}
       >
@@ -69,36 +73,29 @@ function TechCard({ name, isHovered, isRelated, isDimmed, reduceMotion, onHover,
           <Icon />
         </span>
         <span className="techgrid-card__name">{name}</span>
-        <span className="techgrid-card__badges">
-          <Badge tone="outline" size="sm">
-            {entry.category}
-          </Badge>
-          <Badge tone={proficiencyTone(entry.level)} size="sm" aria-label={`Rating ${entry.levelLabel}`}>
-            <RatingDots rating={entry.level} />
-          </Badge>
+        <span className="techgrid-card__rating">
+          <span className="sr-only">Rating {entry.levelLabel}</span>
+          <RatingDots rating={entry.level} />
         </span>
-        {entry.focus && <span className="techgrid-card__focus">{entry.focus}</span>}
       </Card>
     </motion.div>
   );
 }
 
 /**
- * Bento-style technology grid: category sections, search-filterable, with
- * hover-driven relationship highlighting (reads each entry's own `related`
- * list — nothing inferred) and a click-to-open detail dialog. Sits below
- * `TechOrbit` as the denser, more scannable, recruiter-friendly counterpart
- * — same registry, same icons, no data duplicated between the two.
+ * Technology list by category, filtered by the search above it. Highlighting
+ * is shared with `TechOrbit` through the parent `Skills` section, so hovering
+ * a card here lights up the same technology in the orbit, and the reverse.
  *
  * @param {object} props
- * @param {string} [props.query] search text, owned by the parent `Skills`
- *   section so the same search box can sit above the orbit.
+ * @param {string} [props.query] search text
+ * @param {string | null} props.highlighted
+ * @param {(name: string | null) => void} props.onHover
+ * @param {(name: string) => void} props.onOpen
  */
-export function TechGrid({ query = "" }) {
+export function TechGrid({ query = "", highlighted, onHover, onOpen }) {
   const reduceMotion = usePrefersReducedMotion();
   const debouncedQuery = useDebouncedValue(query, 150);
-  const [hovered, setHovered] = useState(null);
-  const [activeName, setActiveName] = useState(null);
 
   const groups = useMemo(groupByCategory, []);
 
@@ -114,9 +111,9 @@ export function TechGrid({ query = "" }) {
   }, [groups, debouncedQuery]);
 
   const relatedSet = useMemo(() => {
-    if (!hovered) return null;
-    return new Set(TECHNOLOGIES[hovered]?.related ?? []);
-  }, [hovered]);
+    if (!highlighted) return null;
+    return new Set(TECHNOLOGIES[highlighted]?.related ?? []);
+  }, [highlighted]);
 
   return (
     <div className="techgrid">
@@ -144,12 +141,12 @@ export function TechGrid({ query = "" }) {
                     <TechCard
                       key={name}
                       name={name}
-                      isHovered={hovered === name}
+                      isHovered={highlighted === name}
                       isRelated={!!relatedSet?.has(name)}
-                      isDimmed={!!relatedSet && hovered !== name && !relatedSet.has(name)}
+                      isDimmed={!!relatedSet && highlighted !== name && !relatedSet.has(name)}
                       reduceMotion={reduceMotion}
-                      onHover={setHovered}
-                      onOpen={setActiveName}
+                      onHover={onHover}
+                      onOpen={onOpen}
                     />
                   ))}
                 </AnimatePresence>
@@ -162,10 +159,6 @@ export function TechGrid({ query = "" }) {
           <p className="techgrid__empty">No technologies match “{query}”.</p>
         )}
       </div>
-
-      <Dialog open={!!activeName} onClose={() => setActiveName(null)} title={activeName} size="md">
-        {activeName && <TechDetailContent name={activeName} onSelectRelated={setActiveName} />}
-      </Dialog>
     </div>
   );
 }

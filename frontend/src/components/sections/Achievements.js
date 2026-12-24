@@ -1,15 +1,15 @@
 import React from "react";
-import { FiAward, FiBookOpen, FiTrendingUp } from "react-icons/fi";
+import { FiAward, FiBookOpen, FiTrendingUp, FiUsers } from "react-icons/fi";
 import { achievements } from "../../data/portfolio";
 import { useScrollFill } from "../../hooks/useScrollFill";
 import { Reveal } from "../ui";
 import { Section } from "./Section";
 
 /**
- * Icons are positional: the data is an ordered list of practice, learning and
+ * Icons are positional: the data is an ordered list of hackathon, practice, learning and
  * education, so the glyph follows the index rather than parsing the copy.
  */
-const icons = [FiTrendingUp, FiBookOpen, FiAward];
+const icons = [FiUsers, FiTrendingUp, FiBookOpen, FiAward];
 
 /**
  * Achievements as a vertical roadmap: a rail that fills as the reading line
@@ -24,8 +24,7 @@ export function Achievements() {
     <Section
       id="achievements"
       layout="split"
-      eyebrow="Achievements"
-      title="Signals beyond work"
+      title="Beyond work"
       description="Consistent practice, strong academic fundamentals, and hackathon experience support the production work."
     >
       <ol ref={railRef} className="roadmap">

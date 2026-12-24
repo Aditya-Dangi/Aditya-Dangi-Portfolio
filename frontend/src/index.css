@@ -1,8 +1,5 @@
-/* Font: only the weights the design system actually uses, loaded with
-   font-display: swap so text paints immediately. */
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
-
 /* Design system entry point. Order matters: tokens define the variables that
-   every later rule reads. */
+   every later rule reads. The font itself is linked from public/index.html so
+   it is discovered before this stylesheet is parsed. */
 @import "./styles/tokens.css";
 @import "./styles/base.css";

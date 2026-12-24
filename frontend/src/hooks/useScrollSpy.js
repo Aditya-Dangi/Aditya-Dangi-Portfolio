@@ -19,15 +19,26 @@ export function useScrollSpy(sectionIds, offset = 96) {
 
     const visible = new Map();
 
+    // The ends of the page are special: the first section may not have crossed
+    // the band yet, and the last one can be too short to ever reach it.
+    // Otherwise the first section (in document order) in the band wins.
+    const update = () => {
+      const root = document.documentElement;
+      const atTop = window.scrollY < 8;
+      const atBottom = window.scrollY + window.innerHeight >= root.scrollHeight - 8;
+
+      let next = sectionIds.find((id) => visible.get(id));
+      if (atTop) next = sectionIds[0];
+      else if (atBottom) next = sectionIds[sectionIds.length - 1];
+      if (next) setActiveId(next);
+    };
+
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           visible.set(entry.target.id, entry.isIntersecting);
         });
-
-        // First section (in document order) intersecting the reading band wins.
-        const next = sectionIds.find((id) => visible.get(id));
-        if (next) setActiveId(next);
+        update();
       },
       {
         // A thin band just under the header: a section is "active" the moment
@@ -43,16 +54,11 @@ export function useScrollSpy(sectionIds, offset = 96) {
 
     nodes.forEach((node) => observer.observe(node));
 
-    // Landing at the very top should always highlight the first section, even
-    // if its band hasn't been crossed yet.
-    const onScroll = () => {
-      if (window.scrollY < 8) setActiveId(sectionIds[0] ?? "");
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("scroll", update, { passive: true });
 
     return () => {
       observer.disconnect();
-      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("scroll", update);
     };
   }, [sectionIds, offset]);
 

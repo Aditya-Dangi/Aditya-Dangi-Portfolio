@@ -9,14 +9,12 @@ import { Reveal } from "../ui";
  *
  * @param {object} props
  * @param {string} props.id
- * @param {string} props.eyebrow
  * @param {string} props.title
  * @param {string} [props.description]
  * @param {"stacked" | "split"} [props.layout] split keeps the heading sticky
  */
 export function Section({
   id,
-  eyebrow,
   title,
   description,
   layout = "stacked",
@@ -32,7 +30,6 @@ export function Section({
       className={cn("section", `section--${layout}`, className)}
     >
       <Reveal className="section__intro" direction="up">
-        <p className="eyebrow">{eyebrow}</p>
         <h2 id={headingId} className="section__title">
           {title}
         </h2>

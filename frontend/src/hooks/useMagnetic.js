@@ -2,9 +2,11 @@ import { useEffect, useRef } from "react";
 import { usePrefersReducedMotion } from "./useMediaQuery";
 
 /**
- * Attach a subtle magnetic pull to an element: it leans toward the cursor
- * within `radius` px and springs back on leave. Pure transform, no state, no
- * re-renders — the handler writes directly to `style.transform`.
+ * Attach a subtle magnetic pull to an element: while the cursor is over it, it
+ * leans toward the cursor, and it springs back on leave. Listening on the
+ * element rather than the page keeps it still while a neighbour is hovered.
+ * Pure transform, no state, no re-renders — the handler writes directly to
+ * `style.transform`.
  *
  * @param {object} [options]
  * @param {number} [options.strength] 0..1, how far it travels toward the cursor
@@ -25,6 +27,8 @@ export function useMagnetic({ strength = 0.35, radius = 80 } = {}) {
     let frame = 0;
 
     const reset = () => {
+      if (frame) cancelAnimationFrame(frame);
+      frame = 0;
       node.style.transform = "";
     };
 
@@ -37,8 +41,6 @@ export function useMagnetic({ strength = 0.35, radius = 80 } = {}) {
       const distance = Math.hypot(dx, dy);
 
       if (distance > radius) {
-        if (frame) cancelAnimationFrame(frame);
-        frame = 0;
         reset();
         return;
       }
@@ -53,13 +55,12 @@ export function useMagnetic({ strength = 0.35, radius = 80 } = {}) {
       });
     };
 
-    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    node.addEventListener("pointermove", onPointerMove, { passive: true });
     node.addEventListener("pointerleave", reset);
 
     return () => {
-      window.removeEventListener("pointermove", onPointerMove);
+      node.removeEventListener("pointermove", onPointerMove);
       node.removeEventListener("pointerleave", reset);
-      if (frame) cancelAnimationFrame(frame);
       reset();
     };
   }, [strength, radius, reduceMotion]);

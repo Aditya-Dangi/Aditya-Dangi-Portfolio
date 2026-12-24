@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-labelledby="title desc">
+  <title id="title">Docamend document scanning icon</title>
+  <desc id="desc">A violet circular icon containing a stylized document with a folded corner, text panel, and scanning brackets.</desc>
+
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#5D4DE8"/>
+      <stop offset="100%" stop-color="#5040DD"/>
+    </linearGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#E2DFFE"/>
+      <stop offset="100%" stop-color="#D5D1FA"/>
+    </linearGradient>
+    <linearGradient id="panel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#745FF4"/>
+      <stop offset="100%" stop-color="#6754EA"/>
+    </linearGradient>
+  </defs>
+
+  <circle cx="256" cy="256" r="250" fill="url(#bg)"/>
+
+  <g transform="translate(263 252) scale(0.86) translate(-253 -256)">
+    <path d="M118 88 Q118 66 140 66 H286 L388 168 V390 Q388 446 332 446 H140 Q118 446 118 424 Z" fill="url(#paper)"/>
+    <path d="M286 66 L388 168 H326 Q286 168 286 128 Z" fill="#FFFFFF"/>
+
+    <rect x="144" y="223" width="218" height="102" rx="20" fill="url(#panel)"/>
+    <rect x="170" y="247" width="165" height="14" rx="7" fill="#F4F2FF"/>
+    <rect x="170" y="278" width="138" height="14" rx="7" fill="#F4F2FF"/>
+
+    <g fill="none" stroke="#FFFFFF" stroke-width="18" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M142 212 H128 Q112 212 112 228 V242"/>
+      <path d="M364 212 H378 Q394 212 394 228 V242"/>
+      <path d="M142 345 H128 Q112 345 112 329 V315"/>
+      <path d="M364 345 H378 Q394 345 394 329 V315"/>
+    </g>
+
+    <rect x="152" y="365" width="140" height="13" rx="6.5" fill="#B4ACEE"/>
+  </g>
+</svg>

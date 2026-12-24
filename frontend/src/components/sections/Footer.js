@@ -15,7 +15,7 @@ export function Footer() {
             Designed and built by {profile.name}
           </p>
           <p className="site-footer__role">
-            Software Engineer - Java, Spring Boot, Angular
+            Software Engineer working in Java, Spring Boot, and Angular
           </p>
         </div>
 

@@ -4,13 +4,12 @@ import {
   FiCopy,
   FiGithub,
   FiLinkedin,
-  FiMail,
   FiMapPin,
   FiPhone,
 } from "react-icons/fi";
 import { profile } from "../../data/portfolio";
 import { useClipboard } from "../../hooks/useClipboard";
-import { Button, Card, Reveal, Tooltip, useToast } from "../ui";
+import { Button, Tooltip, useToast } from "../ui";
 import { GithubProfileCard } from "./GithubProfileCard";
 
 const socials = [
@@ -41,55 +40,44 @@ export function Contact() {
   };
 
   return (
-    <section className="section contact" id="contact" aria-labelledby="contact-title">
-      <Reveal direction="up">
-        <Card padding="lg" className="contact__card" spotlight>
-          <p className="eyebrow">Contact</p>
-          <h2 id="contact-title" className="contact__title">
-            How do you reach me?
-          </h2>
-          <p className="contact__copy">
-            I am open to software engineering opportunities where I can contribute
-            to secure, scalable products and keep growing around strong engineering
-            teams.
-          </p>
+    <section className="contact" id="contact" aria-labelledby="contact-title">
+      <div className="contact__inner">
+        <h2 id="contact-title" className="contact__title">
+          Get in touch
+        </h2>
+        <p className="contact__copy">
+          I am open to software engineering opportunities where I can contribute
+          to secure, scalable products and keep growing around strong engineering
+          teams.
+        </p>
 
-          <div className="contact__actions">
+        <div className="contact__email">
+          <a href={`mailto:${profile.email}`}>
+            {/* Break after the @ on narrow screens instead of mid-word. */}
+            {profile.email.split("@")[0]}@<wbr />
+            {profile.email.split("@")[1]}
+          </a>
+          <Tooltip label={copied ? "Copied" : "Copy email address"}>
             <Button
-              as="a"
-              variant="accent"
-              size="lg"
-              className="contact__email-btn"
-              href={`mailto:${profile.email}`}
-            >
-              <FiMail aria-hidden="true" />
-              {profile.email}
-            </Button>
-
-            <Tooltip label={copied ? "Copied" : "Copy email address"}>
-              <Button
-                variant="secondary"
-                size="lg"
-                iconOnly
-                onClick={copyEmail}
-                aria-label="Copy email address"
-              >
-                {copied ? <FiCheck /> : <FiCopy />}
-              </Button>
-            </Tooltip>
-
-            <Button
-              as="a"
               variant="secondary"
               size="lg"
-              href={`tel:${profile.phone.replace(/\s/g, "")}`}
+              iconOnly
+              onClick={copyEmail}
+              aria-label="Copy email address"
             >
-              <FiPhone aria-hidden="true" />
-              {profile.phone}
+              {copied ? <FiCheck /> : <FiCopy />}
             </Button>
-          </div>
+          </Tooltip>
+        </div>
 
-          <ul className="contact__socials">
+        <div className="contact__footer">
+          <ul className="contact__links">
+            <li>
+              <a href={`tel:${profile.phone.replace(/\s/g, "")}`}>
+                <FiPhone aria-hidden="true" />
+                {profile.phone}
+              </a>
+            </li>
             {socials.map(({ label, href, icon: Icon }) => (
               <li key={label}>
                 <a href={href} target="_blank" rel="noreferrer">
@@ -101,8 +89,8 @@ export function Contact() {
           </ul>
 
           <GithubProfileCard profileUrl={profile.github} />
-        </Card>
-      </Reveal>
+        </div>
+      </div>
     </section>
   );
 }

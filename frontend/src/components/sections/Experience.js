@@ -1,60 +1,47 @@
 import React from "react";
-import { FiMapPin } from "react-icons/fi";
 import { experience } from "../../data/portfolio";
-import { Badge, Card, Reveal } from "../ui";
+import { CountUp, Reveal } from "../ui";
 import { Section } from "./Section";
 
 /**
- * Role timeline. Each entry keeps its impact bullets, presented as a marked
- * list with a connecting rail so multiple roles will read as a sequence.
+ * Each role is a ledger: the figure that matters on the left, what it stands
+ * for on the right. The role itself stays pinned beside the entries.
  */
 export function Experience() {
   return (
     <Section
       id="experience"
-      layout="split"
-      eyebrow="Experience"
-      title="What impact have I delivered?"
-      description="My current work sits at the intersection of banking workflows, maintainable frontend architecture, API integration, and release ownership."
+      title="Experience"
+      description="Banking workflows, maintainable frontend architecture, API integration, and release ownership."
     >
-      <ol className="timeline">
-        {experience.map((job, index) => (
-          <li key={job.company}>
-            <Reveal direction="up" delay={index * 80}>
-              <Card as="article" interactive spotlight className="job">
-                <span className="job__marker" aria-hidden="true" />
+      {experience.map((job) => (
+        <article className="job" key={job.company}>
+          <header className="job__header">
+            <h3 className="job__company">{job.company}</h3>
+            <p className="job__role">{job.role}</p>
+            <p className="job__meta">
+              {job.period}
+              <br />
+              {job.location}
+            </p>
+            <p className="job__context">{job.context}</p>
+          </header>
 
-                <header className="job__header">
-                  <div>
-                    <Badge tone="accent" size="sm">
-                      {job.period}
-                    </Badge>
-                    <h3 className="job__role">{job.role}</h3>
-                    <p className="job__company">
-                      <span>{job.company}</span>
-                      <span className="job__location">
-                        <FiMapPin aria-hidden="true" />
-                        {job.location}
-                      </span>
-                    </p>
-                  </div>
-                  <Badge tone="outline">Enterprise banking</Badge>
-                </header>
-
-                <p className="job__context">{job.context}</p>
-
-                <ul className="impact">
-                  {job.impact.map((item) => (
-                    <li className="impact__item" key={item}>
-                      {item}
-                    </li>
-                  ))}
-                </ul>
-              </Card>
-            </Reveal>
-          </li>
-        ))}
-      </ol>
+          <ul className="ledger">
+            {job.impact.map((entry) => (
+              <li key={entry.text}>
+                <Reveal direction="fade" className="ledger__row">
+                  <p className="ledger__figure">
+                    <CountUp className="ledger__value" value={entry.figure} />
+                    <span className="ledger__unit">{entry.unit}</span>
+                  </p>
+                  <p className="ledger__text">{entry.text}</p>
+                </Reveal>
+              </li>
+            ))}
+          </ul>
+        </article>
+      ))}
     </Section>
   );
 }

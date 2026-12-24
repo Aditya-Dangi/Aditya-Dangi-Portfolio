@@ -1,33 +1,54 @@
 import React from "react";
 import { strengths } from "../../data/portfolio";
-import { Card, Reveal } from "../ui";
-import { Section } from "./Section";
+import { useScrollFill } from "../../hooks/useScrollFill";
+import { Reveal } from "../ui";
+
+const STATEMENT =
+  "I build product surfaces and backend workflows that hold up in enterprise environments: clean API contracts, readable UI architecture, secure access control, and steady delivery through testing and release cycles.";
 
 /**
- * Three-up statement grid. The index numerals give the cards a rhythm and
- * make the list feel deliberate rather than like generic bullet points.
+ * A statement that lights up word by word as it is read. The hook writes one
+ * `--fill` value to the paragraph per frame and each word works out its own
+ * opacity from it in CSS, so scrolling never re-renders anything.
  */
 export function About() {
+  const ref = useScrollFill({ line: 0.78 });
+  const words = STATEMENT.split(" ");
+
   return (
-    <Section
-      id="about"
-      eyebrow="About"
-      title="I build product surfaces and backend workflows that hold up in enterprise environments."
-      description="The throughline is reliability: clean API contracts, readable UI architecture, secure access control, and steady delivery through testing and release cycles."
-    >
-      <div className="statement-grid">
-        {strengths.map((item, index) => (
-          <Reveal direction="up" delay={index * 90} key={item}>
-            <Card as="article" interactive spotlight className="statement">
-              <span className="statement__index" aria-hidden="true">
-                {String(index + 1).padStart(2, "0")}
-              </span>
-              <p className="statement__text">{item}</p>
-            </Card>
-          </Reveal>
+    <section className="section about" id="about" aria-labelledby="about-title">
+      <h2 id="about-title" className="sr-only">
+        About
+      </h2>
+
+      <p
+        ref={ref}
+        className="statement"
+        style={{ "--words": words.length }}
+        aria-label={STATEMENT}
+      >
+        {words.map((word, index) => (
+          <span
+            key={`${word}-${index}`}
+            className="statement__word"
+            style={{ "--word": index }}
+            aria-hidden="true"
+          >
+            {word}{" "}
+          </span>
         ))}
-      </div>
-    </Section>
+      </p>
+
+      <ul className="strengths">
+        {strengths.map((item, index) => (
+          <li key={item}>
+            <Reveal direction="up" delay={index * 90}>
+              <p>{item}</p>
+            </Reveal>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

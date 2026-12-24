@@ -5,6 +5,7 @@ import {
   SiDocker,
   SiGit,
   SiGithub,
+  SiGithubcopilot,
   SiHibernate,
   SiHtml5,
   SiIntellijidea,
@@ -21,8 +22,17 @@ import {
 } from "react-icons/si";
 import { FaJava } from "react-icons/fa";
 import { DiMsqlServer } from "react-icons/di";
-import { TbApi, TbBrandOauth, TbBug, TbCodeDots } from "react-icons/tb";
-import { LuBrainCircuit, LuWorkflow } from "react-icons/lu";
+import {
+  TbApi,
+  TbBrandOauth,
+  TbBug,
+  TbCodeDots,
+  TbFileSearch,
+  TbMessageCode,
+  TbPointerCode,
+  TbRobot,
+} from "react-icons/tb";
+import { LuBrainCircuit, LuCpu, LuWorkflow } from "react-icons/lu";
 
 /** Per-skill glyphs, keyed by the exact label used in the data layer. */
 export const skillIcons = {
@@ -58,6 +68,12 @@ export const skillIcons = {
   Debugging: TbBug,
   Agile: LuWorkflow,
   SDLC: LuWorkflow,
+  "LLM APIs": LuCpu,
+  "Prompt Engineering": TbMessageCode,
+  RAG: TbFileSearch,
+  "AI Agents": TbRobot,
+  "GitHub Copilot": SiGithubcopilot,
+  Cursor: TbPointerCode,
   ChatGPT: SiOpenai,
   "Claude Code": SiAnthropic,
 };

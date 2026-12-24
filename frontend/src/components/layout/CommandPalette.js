@@ -30,7 +30,7 @@ import { useLockBodyScroll } from "../../hooks/useLockBodyScroll";
 import { useClipboard } from "../../hooks/useClipboard";
 import { useTheme } from "../../theme/ThemeProvider";
 import { sections } from "../../config/navigation";
-import { profile, projects } from "../../data/portfolio";
+import { flagship, profile, projects } from "../../data/portfolio";
 import { EmptyState, Kbd, useToast } from "../ui";
 
 const GROUP_ORDER = ["Navigation", "Projects", "Links", "Preferences"];
@@ -82,6 +82,16 @@ export function CommandPalette({ open, onClose }) {
         keywords: `${section.label} ${section.hint} jump scroll`,
         perform: () => scrollToSection(section.id),
       });
+    });
+
+    list.push({
+      id: "project-docamend",
+      group: "Projects",
+      label: `${flagship.title} - Live site`,
+      hint: flagship.stack.join(", "),
+      icon: <FiExternalLink />,
+      keywords: `docamend biggest live ai document ${flagship.stack.join(" ")}`,
+      perform: () => window.open(flagship.href, "_blank", "noopener,noreferrer"),
     });
 
     projects.forEach((project) => {

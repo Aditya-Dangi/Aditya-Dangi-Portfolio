@@ -44,24 +44,27 @@ body {
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  font-feature-settings: "cv02" 1, "cv03" 1, "cv04" 1, "cv11" 1;
   /* Theme swap: colours cross-fade, everything else stays instant. */
   transition: background-color var(--duration-slow) var(--ease-out),
     color var(--duration-slow) var(--ease-out);
 }
 
-/* While the theme is switching, let colour cross-fade instead of snapping.
- *
- * Only background-color and color are forced — the two properties that
- * actually read a themed token on nearly every element. Earlier this also
- * forced border-color/box-shadow/fill on the universal `*` selector, which
- * on a page with this many cards/badges/pills meant the browser had to run
- * a paint-triggering transition on every box-shadow simultaneously; that is
- * the "laggy switch" a reviewer would notice on mid-range hardware. Borders
- * and icon fills still change instantly, which reads as "crisp", not
- * "broken" — the eye follows the big colour fields (page, cards, text), not
- * a 1px border repainting a frame later.
- */
+/* Theme changes. With the View Transitions API the new palette wipes in as a
+   circle (driven from ThemeProvider), so the browser's own cross-fade is
+   turned off here. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(root) {
+  z-index: 1;
+}
+
+/* Fallback cross-fade. Only background-color and color are forced: those are
+   the large fields the eye follows, and animating borders or shadows on every
+   node at once is what makes a theme switch stutter. */
 .theme-transition,
 .theme-transition *,
 .theme-transition *::before,
@@ -199,28 +202,6 @@ ol {
 
 .skip-link:focus-visible {
   transform: translateY(0);
-}
-
-.eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--accent);
-  font-size: var(--text-2xs);
-  font-weight: var(--weight-bold);
-  letter-spacing: var(--tracking-widest);
-  text-transform: uppercase;
-}
-
-.text-gradient {
-  background: linear-gradient(
-    135deg,
-    var(--text-primary) 18%,
-    var(--text-tertiary) 130%
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
 }
 
 /* Tabular figures for anything numeric so digits don't jitter. */

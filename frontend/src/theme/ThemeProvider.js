@@ -24,15 +24,14 @@ import {
 const ThemeContext = createContext(/** @type {ThemeContextValue | null} */ (null));
 
 /**
- * Owns theme preference, system detection, persistence and the cross-fade.
+ * Owns theme preference, system detection, persistence and the theme change effect.
  * The initial value is read synchronously so the first paint already matches
  * the pre-paint boot script and nothing flashes.
  */
 export function ThemeProvider({ children }) {
   const [preference, setPreferenceState] = useState(readStoredPreference);
   const [systemTheme, setSystemTheme] = useState(getSystemTheme);
-  const transitionTimer = useRef(/** @type {number | undefined} */ (undefined));
-  const isFirstRun = useRef(true);
+  const origin = useRef(/** @type {[number, number] | null} */ (null));
 
   const theme = preference === "system" ? systemTheme : preference;
 
@@ -45,35 +44,70 @@ export function ThemeProvider({ children }) {
     return () => query.removeEventListener("change", onChange);
   }, []);
 
-  // Paint the theme. The universal cross-fade class is attached only for the
-  // duration of a swap so it never taxes ordinary interactions.
+  // Remember where the visitor last pressed, so a theme change can open out
+  // from the control that caused it.
+  useEffect(() => {
+    const onPointerDown = (event) => {
+      origin.current = [event.clientX, event.clientY];
+    };
+    window.addEventListener("pointerdown", onPointerDown, { passive: true });
+    return () => window.removeEventListener("pointerdown", onPointerDown);
+  }, []);
+
+  // Paint the theme. Where the View Transitions API exists the new palette
+  // wipes in as a growing circle; elsewhere colours cross-fade.
   useEffect(() => {
     const root = document.documentElement;
 
-    if (isFirstRun.current) {
-      isFirstRun.current = false;
+    // Already painted by the boot script (or a re-run of this effect).
+    if (root.getAttribute("data-theme") === theme) {
       applyTheme(theme);
       return undefined;
     }
 
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduced) {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       applyTheme(theme);
+      return undefined;
+    }
+
+    if (document.startViewTransition) {
+      const [x, y] = origin.current ?? [window.innerWidth, 0];
+      const radius = Math.hypot(
+        Math.max(x, window.innerWidth - x),
+        Math.max(y, window.innerHeight - y)
+      );
+      const transition = document.startViewTransition(() => applyTheme(theme));
+      transition.ready
+        .then(() => {
+          root.animate(
+            {
+              clipPath: [
+                `circle(0px at ${x}px ${y}px)`,
+                `circle(${radius}px at ${x}px ${y}px)`,
+              ],
+            },
+            {
+              duration: 650,
+              easing: "cubic-bezier(0.65, 0, 0.35, 1)",
+              pseudoElement: "::view-transition-new(root)",
+            }
+          );
+        })
+        // Skipped (hidden tab, or another change landed first): the theme
+        // itself has still been applied, only the wipe is lost.
+        .catch(() => {});
       return undefined;
     }
 
     root.classList.add("theme-transition");
     applyTheme(theme);
-
-    window.clearTimeout(transitionTimer.current);
-    // Matches --duration-base (220ms) plus a small margin, not the old 400ms
-    // --duration-slow — the shorter the forced-transition window, the less
-    // time the browser spends compositing every themed node at once.
-    transitionTimer.current = window.setTimeout(() => {
+    const timer = window.setTimeout(() => {
       root.classList.remove("theme-transition");
     }, 260);
-
-    return () => window.clearTimeout(transitionTimer.current);
+    return () => {
+      window.clearTimeout(timer);
+      root.classList.remove("theme-transition");
+    };
   }, [theme]);
 
   const setPreference = useCallback((next) => {

@@ -1,20 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Aditya Dangi">
-  <defs>
-    <linearGradient id="ad-bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#7c86f5" />
-      <stop offset="1" stop-color="#4f46e5" />
-    </linearGradient>
-  </defs>
-  <rect width="64" height="64" rx="14" fill="url(#ad-bg)" />
-  <text
-    x="32"
-    y="33"
-    text-anchor="middle"
-    dominant-baseline="central"
-    font-family="Segoe UI, Helvetica, Arial, sans-serif"
-    font-size="30"
-    font-weight="700"
-    letter-spacing="-1"
-    fill="#ffffff"
-  >AD</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="ASD">
+  <path fill="#f0f3ee" d="M7 18L32 32.400V61L7 46.600Z" />
+  <path fill="#ff7d5c" d="M32 3.600L57 18L32 32.400L7 18Z" />
+  <path fill="#9aa19d" d="M57 18L32 32.400V61L57 46.600Z" />
+  <g fill="#0b0e0d" fill-rule="evenodd">
+    <path transform="matrix(0.416 0.24 0 0.4 9.500 23.500)" d="M16 0H32L48 52H35L31.3 40H16.7L13 52H0ZM24 14L19.7 28H28.3Z" />
+    <path transform="matrix(0.36 0.208 -0.36 0.208 33.800 8.200)" d="M42 16V14A14 14 0 0 0 28 0H14A14 14 0 0 0 0 14V18A14 14 0 0 0 14 32H26A4 4 0 0 1 26 40H17A4 4 0 0 1 13 36H0V38A14 14 0 0 0 14 52H28A14 14 0 0 0 42 38V34A14 14 0 0 0 28 20H16A4 4 0 0 1 16 12H25A4 4 0 0 1 29 16Z" />
+    <path transform="matrix(0.416 -0.24 0 0.4 35 34.500)" d="M0 0H20A26 26 0 0 1 20 52H0ZM13 12V40H20A14 14 0 0 0 20 12Z" />
+  </g>
 </svg>

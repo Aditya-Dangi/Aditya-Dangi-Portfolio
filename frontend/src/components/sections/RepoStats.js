@@ -28,10 +28,12 @@ export function RepoStats({ repoUrl }) {
 
   return (
     <ul className="repo-stats" aria-label="Live GitHub repository stats">
-      <li>
-        <FiStar aria-hidden="true" />
-        {data.stargazers_count}
-      </li>
+      {data.stargazers_count > 0 && (
+        <li>
+          <FiStar aria-hidden="true" />
+          {data.stargazers_count}
+        </li>
+      )}
       {data.language && (
         <li>
           <FiCircle aria-hidden="true" className="repo-stats__lang-dot" />

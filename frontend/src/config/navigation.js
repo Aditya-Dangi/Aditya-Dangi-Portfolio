@@ -11,7 +11,7 @@ import {
 /**
  * Single source of truth for navigation.
  *
- * The side rail, top bar, mobile drawer, command palette and scroll spy all
+ * The top bar, mobile drawer, command palette and scroll spy all
  * read from this list, so a section can never appear in one navigation
  * surface and be missing from another.
  *
@@ -27,7 +27,7 @@ export const sections = [
   {
     id: "overview",
     label: "Overview",
-    hint: "Introduction and quick stats",
+    hint: "Introduction and resume",
     icon: FiHome,
   },
   {

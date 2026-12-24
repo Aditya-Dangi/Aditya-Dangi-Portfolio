@@ -1,244 +1,155 @@
-import React, { useMemo, useState } from "react";
-import { FiExternalLink, FiGithub } from "react-icons/fi";
-import { cn } from "../../lib/cn";
+import React, { useLayoutEffect, useRef } from "react";
+import { motion, useScroll, useTransform } from "framer-motion";
+import { FiArrowUpRight, FiGithub } from "react-icons/fi";
 import { projects } from "../../data/portfolio";
-import { useTilt } from "../../hooks/useTilt";
-import { Badge, Button, Card, EmptyState, Reveal, Tabs, Thumbnail } from "../ui";
-import { Section } from "./Section";
+import { useMediaQuery, usePrefersReducedMotion } from "../../hooks/useMediaQuery";
+import { Button, Reveal } from "../ui";
+import { DocamendShowcase } from "./DocamendShowcase";
+import { ProjectArt } from "./ProjectArt";
 import { RepoStats } from "./RepoStats";
-import fyleImage from "../../assets/fyle-project.jpg";
-import gameImage from "../../assets/game.jpg";
-import wordleImage from "../../assets/wordle-clone.jpg";
-import fitnessImage from "../../assets/fitness-exercises-app.jpg";
-import fraudImage from "../../assets/ai-fraud-detection.jpg";
 
 /**
- * Bundled previews, keyed by the filename already stored in the data layer so
- * the data file stays free of build-tool concerns.
+ * Docamend first, in a scene of its own that spans the whole page, then the
+ * other projects as a deck. Every card pins below the header, and the ones already
+ * read shrink back slightly as the next slides over them. A card taller than
+ * the screen pins by its bottom edge instead, so its links are always reached
+ * before it is covered. Single-column widths get a plain list (matched in
+ * sections.css).
  */
-const previews = {
-  "fyle-project.jpg": fyleImage,
-  "game.jpg": gameImage,
-  "wordle-clone.jpg": wordleImage,
-  "fitness-exercises-app.jpg": fitnessImage,
-  "ai-fraud-detection.jpg": fraudImage,
-};
-
-const ALL = "All";
-
-/** First letters of the project title, used by the no-image fallback tile. */
-function monogramOf(title) {
-  return title
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((word) => word[0])
-    .join("")
-    .toUpperCase();
-}
-
-/** The URL shown in the mockup's fake address bar. */
-function displayUrl(project) {
-  const live = project.links.find((link) => link.label === "Live Demo");
-  if (live) return new URL(live.href).host + new URL(live.href).pathname.replace(/\/$/, "");
-  return `localhost — ${project.title.toLowerCase().replace(/\s+/g, "-")}`;
-}
-
 export function Projects() {
-  const [filter, setFilter] = useState(ALL);
+  const deckRef = useRef(null);
+  const { scrollYProgress } = useScroll({
+    target: deckRef,
+    offset: ["start start", "end end"],
+  });
+  const pinned = useMediaQuery("(min-width: 1024px)");
+  const reduceMotion = usePrefersReducedMotion();
 
-  const filters = useMemo(
-    () => [ALL, ...Array.from(new Set(projects.map((project) => project.type)))],
-    []
-  );
-
-  const visible = useMemo(
-    () =>
-      filter === ALL
-        ? projects
-        : projects.filter((project) => project.type === filter),
-    [filter]
-  );
+  // CSS can't pin an element relative to its own height, so publish it.
+  useLayoutEffect(() => {
+    const slots = [...deckRef.current.children];
+    const observer = new ResizeObserver(() => {
+      slots.forEach((slot) => {
+        slot.style.setProperty("--card-height", `${slot.offsetHeight}px`);
+      });
+    });
+    slots.forEach((slot) => observer.observe(slot));
+    return () => observer.disconnect();
+  }, []);
 
   return (
-    <Section
-      id="projects"
-      eyebrow="Projects"
-      title="Full-stack systems, Angular products, and shipped web interfaces."
-      description="A combined view of resume-backed engineering projects and the original deployed portfolio work recovered from the repository."
-    >
-      <div
-        className="filter-bar"
-        role="group"
-        aria-label="Filter projects by type"
-      >
-        {filters.map((option) => (
-          <button
-            key={option}
-            type="button"
-            className={cn("filter-chip", filter === option && "is-active")}
-            aria-pressed={filter === option}
-            onClick={() => setFilter(option)}
-          >
-            {option}
-            <span className="filter-chip__count">
-              {option === ALL
-                ? projects.length
-                : projects.filter((project) => project.type === option).length}
-            </span>
-          </button>
-        ))}
+    <section id="projects" aria-labelledby="projects-title">
+      <div className="section projects__intro">
+        <Reveal direction="up">
+          <h2 id="projects-title" className="section__title">
+            Projects
+          </h2>
+          <p className="section__description">
+            Six builds, starting with the biggest. Four of them are live, so you can try them
+            yourself.
+          </p>
+        </Reveal>
       </div>
 
-      <p className="sr-only" aria-live="polite">
-        {visible.length} {visible.length === 1 ? "project" : "projects"} shown
-      </p>
+      <DocamendShowcase />
 
-      {visible.length === 0 ? (
-        <EmptyState
-          title="No projects in this category"
-          description="Clear the filter to see everything."
-          action={
-            <Button variant="secondary" size="sm" onClick={() => setFilter(ALL)}>
-              Show all projects
-            </Button>
-          }
-        />
-      ) : (
-        <div className="project-grid">
-          {visible.map((project, index) => (
-            <Reveal
-              // Keyed by filter so cards re-animate when the list changes.
-              key={`${filter}-${project.title}`}
-              direction="up"
-              delay={Math.min(index, 4) * 70}
-              className={cn(
-                "project-cell",
-                index === 0 && filter === ALL && "project-cell--wide"
-              )}
-            >
-              <ProjectCard
-                project={project}
-                featured={index === 0 && filter === ALL}
-              />
-            </Reveal>
+      <div className="section">
+        <Reveal direction="up">
+          <h3 className="projects__more">More projects</h3>
+        </Reveal>
+        <ol className="deck" ref={deckRef}>
+          {projects.map((project, index) => (
+            <ProjectCard
+              key={project.title}
+              project={project}
+              index={index}
+              total={projects.length}
+              progress={scrollYProgress}
+              shrink={pinned && !reduceMotion}
+            />
           ))}
-        </div>
-      )}
-    </Section>
+        </ol>
+      </div>
+    </section>
   );
 }
 
-function ProjectCard({ project, featured }) {
-  const preview = project.image ? previews[project.image] : undefined;
-  const tiltRef = useTilt({ max: 4 });
-  const githubLink = project.links.find((link) => link.label === "GitHub");
+function ProjectCard({ project, index, total, progress, shrink }) {
+  const scale = useTransform(
+    progress,
+    [index / total, 1],
+    [1, 1 - (total - 1 - index) * 0.035]
+  );
+  const live = project.links.find((link) => link.label === "Live Demo");
+  const github = project.links.find((link) => link.label === "GitHub");
 
-  const tabs = [
-    {
-      id: "overview",
-      label: "Overview",
-      panel: (
-        <>
+  return (
+    <li className="deck__slot" style={{ "--deck-index": index }}>
+      <motion.article className="project" style={shrink ? { scale } : undefined}>
+        <div className="project__body">
+          <p className="project__meta">
+            {project.type}, {project.year}
+          </p>
+          <h3 className="project__title">{project.title}</h3>
           <p className="project__description">{project.description}</p>
-          <ul className="impact impact--compact">
+
+          <ul className="project__outcomes">
             {project.outcomes.map((item) => (
-              <li className="impact__item" key={item}>
-                {item}
-              </li>
+              <li key={item}>{item}</li>
             ))}
           </ul>
-        </>
-      ),
-    },
-    {
-      id: "stack",
-      label: "Stack",
-      panel: (
-        <ul className="tag-row tag-row--flush" aria-label={`${project.title} tech stack`}>
-          {project.stack.map((item) => (
-            <li key={item}>
-              <Badge>{item}</Badge>
-            </li>
-          ))}
-        </ul>
-      ),
-    },
-    {
-      id: "links",
-      label: "Links",
-      panel: (
-        <div className="project__links-panel">
-          {githubLink && <RepoStats repoUrl={githubLink.href} />}
-          {project.links.length > 0 ? (
-            <div className="project__actions">
-              {project.links.map((link) => (
-                <Button
-                  as="a"
-                  key={link.href}
-                  variant={link.label === "Live Demo" ? "accent" : "secondary"}
-                  size="sm"
-                  href={link.href}
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label={`${link.label} - ${project.title}`}
-                >
-                  {link.label === "Live Demo" ? (
-                    <FiExternalLink aria-hidden="true" />
-                  ) : (
-                    <FiGithub aria-hidden="true" />
-                  )}
-                  {link.label}
-                </Button>
-              ))}
-            </div>
-          ) : (
-            <p className="project__no-links">
-              Not published publicly — built during a hackathon sprint.
-            </p>
-          )}
-        </div>
-      ),
-    },
-  ];
 
-  return (
-    <Card
-      ref={tiltRef}
-      as="article"
-      interactive
-      spotlight
-      padding="none"
-      className={cn("project", featured && "project--featured")}
-    >
-      <div className="project__mockup">
-        <div className="browser-chrome">
-          <span className="browser-chrome__dot" />
-          <span className="browser-chrome__dot" />
-          <span className="browser-chrome__dot" />
-          <span className="browser-chrome__url">{displayUrl(project)}</span>
-        </div>
-        <Thumbnail
-          className="project__media"
-          src={preview}
-          alt={`Preview of ${project.title}`}
-          monogram={monogramOf(project.title)}
-        />
-      </div>
+          <p className="project__stack">{project.stack.join(", ")}</p>
 
-      <div className="project__body">
-        <header className="project__header">
-          <div className="project__heading">
-            <Badge tone="accent" size="sm">
-              {project.type}
-            </Badge>
-            <h3 className="project__title">{project.title}</h3>
+          <div className="project__actions">
+            {live && (
+              <Button
+                as="a"
+                variant="accent"
+                href={live.href}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={`Open ${project.title} live`}
+              >
+                Open live
+                <FiArrowUpRight aria-hidden="true" />
+              </Button>
+            )}
+            {github && (
+              <Button
+                as="a"
+                variant="secondary"
+                href={github.href}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={`${project.title} source on GitHub`}
+              >
+                <FiGithub aria-hidden="true" />
+                Source
+              </Button>
+            )}
+            {github && <RepoStats repoUrl={github.href} />}
           </div>
-          <span className="project__year numeric">{project.year}</span>
-        </header>
+        </div>
 
-        <Tabs label={`${project.title} details`} tabs={tabs} />
-      </div>
-    </Card>
+        {live ? (
+          <a
+            className="project__preview"
+            href={live.href}
+            target="_blank"
+            rel="noreferrer"
+            tabIndex={-1}
+            aria-hidden="true"
+          >
+            <ProjectArt project={project} />
+          </a>
+        ) : (
+          <div className="project__preview">
+            <ProjectArt project={project} />
+          </div>
+        )}
+      </motion.article>
+    </li>
   );
 }
 

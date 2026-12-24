@@ -8,11 +8,15 @@ A personal portfolio site built with React, showcasing projects, experience, and
 
 ## Features
 
-- **Tech Orbit** — a concentric-ring visualization of the tech stack, built from scratch (no charting library). Hovering a node pauses the rotation and draws live SVG connector lines to related technologies, computed from actual rendered DOM positions. Fully keyboard accessible and respects `prefers-reduced-motion`.
-- **Live GitHub data** — a profile card and per-project stats pulled from the GitHub REST API (repo count, followers, stars, last push). Fails silently on rate-limits or offline instead of showing a broken loading state.
+- **Tech Orbit** — a concentric-ring visualization of the tech stack, built from scratch (no charting library). Shares its highlight with the skills list beside it, so hovering either lights up both. Hovering a node pauses the rotation and draws live SVG connector lines to related technologies, computed from actual rendered DOM positions. Fully keyboard accessible and respects `prefers-reduced-motion`.
+- **Live GitHub data** — a profile card and per-project stats pulled from the GitHub REST API (repo count, language, last push). Fails silently on rate-limits or offline instead of showing a broken loading state.
 - **Command palette** — `Cmd/Ctrl+K` opens a searchable palette for navigation, project links, contact links, and theme switching — everything reachable by clicking is reachable from the keyboard.
-- **Scroll-driven achievement rail** — a progress rail that fills as you scroll, driven by a custom hook (`useScrollFill`) that writes directly to a CSS custom property via `requestAnimationFrame`, gated by `IntersectionObserver` — no re-renders.
-- **Interactive cards** — spotlight and tilt effects on project and experience cards, magnetic buttons, and a light/dark theme toggle.
+- **Unfolding cube** — the ASD logo as a 3D cube whose sides fold flat like a box and become a machine that sorts trades. Every label is a button that lifts its part and says what it does; clicking the cube folds or unfolds it. Built with three.js from code, with no model files, in the colours of the current theme. The 3D code loads after the page, runs at a lower frame rate while idle, pauses off screen, and holds still under `prefers-reduced-motion`.
+- **Docamend showcase** — my biggest project opens the Projects section in a scene driven by scrolling: loose pages gather into a document, a scan runs through it, and the answer is tied to the exact line that proves it. Bending pages are drawn with a custom three.js shader in one draw call. Every step is also plain, readable text.
+- **Kinetic name** — letters near the cursor widen along the variable font's width axis while the others give that width up, so the line never changes length.
+- **Project deck** — cards pin and stack as you scroll, each with a product shot designed in that project's own colours.
+- **Scroll-lit text** — the About statement lights up word by word from one CSS custom property, with no re-renders.
+- **Six themes** — each recolours the hero illustration too, and switching wipes in from the click using the View Transitions API.
 
 ## Tech Stack
 
@@ -20,7 +24,8 @@ A personal portfolio site built with React, showcasing projects, experience, and
 - Framer Motion — animation
 - React Router — routing
 - GitHub REST API — live profile/repo data
-- EmailJS — contact form
+- three.js — hero scene
+- SVG — tech orbit
 
 ## Project Structure
 frontend/src/
@@ -28,8 +33,8 @@ frontend/src/
 │ ├── sections/ # Hero, Projects, Experience, Skills, TechOrbit, Achievements, Contact...
 │ ├── layout/ # AppShell, TopBar, CommandPalette, ThemeToggle...
 │ └── ui/ # Card, Dialog, Badge, Reveal, Tooltip... (shared primitives)
-├── hooks/ # useScrollFill, useGithubUser, useHotkeys, useParallax...
-├── lib/ # github.js, scroll.js, theme.js
+├── hooks/ # useScrollFill, useGithubUser, useHotkeys, useMagnetic...
+├── lib/ # github.js, scroll.js, theme.js, letters.js
 ├── data/ # portfolio.js, techStack.js
 └── theme/ # ThemeProvider
 

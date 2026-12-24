@@ -1,0 +1,501 @@
+/* =========================================================================
+   Docamend showcase. The one part of the site that ignores the theme: these
+   are Docamend's own dark colours, so it reads as a place of its own.
+   `--open` runs 0 to 1 as the panel arrives; DocamendShowcase writes it.
+   ========================================================================= */
+.docamend {
+  --d-bg: #0f1117;
+  --d-surface: #191c26;
+  --d-line: #343a4d;
+  --d-ink: #e9eaf2;
+  --d-muted: #a9aec0;
+  --d-accent: #6366f1;
+  --d-accent-strong: #4f46e5;
+  --d-mark: #fde047;
+  --d-serif: Georgia, "Iowan Old Style", "Times New Roman", serif;
+  position: relative;
+  height: 640vh;
+  color: var(--d-ink);
+}
+
+.docamend__stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+  background: radial-gradient(60% 60% at 68% 50%, rgba(99, 102, 241, 0.17), transparent 75%), var(--d-bg);
+  clip-path: inset(0 calc((1 - var(--open)) * 5vw) round calc((1 - var(--open)) * 40px));
+}
+
+.docamend__canvas,
+.docamend__threads {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.docamend__canvas canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.docamend__threads {
+  pointer-events: none;
+}
+
+.docamend__thread {
+  fill: none;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  stroke-linecap: round;
+  stroke-width: 2.5;
+  opacity: 0;
+}
+
+.docamend__thread--proof {
+  stroke: var(--d-mark);
+}
+
+.docamend__thread--old {
+  stroke: #fca5a5;
+}
+
+.docamend__thread--new {
+  stroke: #86efac;
+}
+
+/* --- steps --- */
+.docamend__steps {
+  position: relative;
+  max-width: var(--max-width);
+  height: 100%;
+  margin: 0 auto;
+  padding: var(--header-h) var(--gutter) 0;
+  pointer-events: none;
+}
+
+.docamend__step {
+  position: absolute;
+  top: 53%;
+  left: var(--gutter);
+  width: min(27rem, 36vw);
+  opacity: 0;
+  transform: translateY(calc(-50% + 28px));
+  transition: opacity 260ms var(--ease-out), transform 520ms var(--ease-out);
+}
+
+.docamend__step.is-active {
+  opacity: 1;
+  transform: translateY(-50%);
+  transition-delay: 90ms;
+}
+
+.docamend__step.is-active :is(a, button) {
+  pointer-events: auto;
+}
+
+.docamend__step h4 {
+  font-family: var(--d-serif);
+  font-size: clamp(2rem, 3.4vw, 3.5rem);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+
+.docamend__step h4 + p {
+  margin-top: var(--space-4);
+  color: var(--d-muted);
+  font-size: var(--text-lg);
+  line-height: 1.55;
+}
+
+.docamend__step--title,
+.docamend__step--end {
+  right: 0;
+  left: 0;
+  width: min(62rem, 100% - var(--gutter) * 2);
+  margin: 0 auto;
+  text-align: center;
+}
+
+/* Keeps the words readable where a page drifts behind them. */
+.docamend__step--title::before,
+.docamend__step--end::before {
+  position: absolute;
+  z-index: -1;
+  inset: -22% -8%;
+  background: radial-gradient(closest-side, rgba(15, 17, 23, 0.94) 45%, transparent);
+  content: "";
+}
+
+/* This one is all small text, so it gets a solid sheet of its own. */
+.docamend__step--end::before {
+  inset: calc(var(--space-10) * -1) calc(var(--space-12) * -1);
+  border: 1px solid var(--d-line);
+  border-radius: 20px;
+  background: rgba(15, 17, 23, 0.93);
+}
+
+.docamend__live {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--d-muted);
+  font-size: var(--text-sm);
+}
+
+.docamend__live span {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: #34d399;
+}
+
+.docamend__name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.16em;
+  margin-top: var(--space-3);
+  font-family: var(--d-serif);
+  font-size: clamp(3.25rem, 11vw, 11rem);
+  font-weight: 400;
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+
+.docamend__name img {
+  width: 0.72em;
+  height: 0.72em;
+}
+
+.docamend__pitch {
+  max-width: 34rem;
+  margin: var(--space-6) auto 0;
+  color: var(--d-ink);
+  font-size: clamp(1.125rem, 1.6vw, 1.5rem);
+  line-height: 1.45;
+  text-wrap: balance;
+}
+
+.docamend__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+  margin-top: var(--space-8);
+}
+
+.docamend__button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.875rem;
+  padding: 0 1.25rem;
+  border: 1px solid var(--d-line);
+  border-radius: 6px;
+  background: var(--d-surface);
+  color: var(--d-ink);
+  font: inherit;
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, transform 100ms ease;
+}
+
+.docamend__button:hover {
+  border-color: var(--d-muted);
+}
+
+.docamend__button:active {
+  transform: scale(0.97);
+}
+
+.docamend__button--primary {
+  border-color: var(--d-accent-strong);
+  background: var(--d-accent-strong);
+  color: #fff;
+}
+
+.docamend__button--primary:hover {
+  border-color: var(--d-accent);
+  background: #5b54ee;
+}
+
+.docamend :focus-visible {
+  outline: 2px solid var(--d-mark);
+  outline-offset: 3px;
+}
+
+/* --- question and answers --- */
+.docamend__prompt,
+.docamend__answer {
+  position: relative;
+  margin-top: var(--space-8);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--d-line);
+  border-radius: 12px;
+  background: var(--d-surface);
+  box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.8);
+}
+
+.docamend__prompt {
+  padding-right: 4rem;
+}
+
+.docamend__file {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--d-muted);
+  font-size: var(--text-sm);
+}
+
+.docamend__typed {
+  min-height: 3.2em;
+  margin-top: var(--space-3);
+  font-size: var(--text-lg);
+  line-height: 1.5;
+}
+
+.docamend__typed i {
+  display: inline-block;
+  width: 2px;
+  height: 1.15em;
+  margin-left: 2px;
+  background: var(--d-accent);
+  vertical-align: text-bottom;
+  animation: docamend-blink 1.1s steps(1) infinite;
+}
+
+@keyframes docamend-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+.docamend__send {
+  position: absolute;
+  right: var(--space-4);
+  bottom: var(--space-4);
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  border-radius: 6px;
+  background: var(--d-accent-strong);
+  color: #fff;
+}
+
+.docamend__question {
+  margin-bottom: var(--space-2);
+  color: var(--d-muted);
+  font-size: var(--text-sm);
+}
+
+.docamend__answer > p:not(.docamend__question) {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  line-height: 1.45;
+}
+
+.docamend__pill {
+  display: inline-block;
+  margin: var(--space-3) var(--space-2) 0 0;
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  color: #1a1a2e;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.docamend__pill--proof {
+  background: var(--d-mark);
+}
+
+.docamend__pill--old {
+  background: #fca5a5;
+}
+
+.docamend__pill--new {
+  background: #86efac;
+}
+
+/* --- what it is made of --- */
+.docamend__facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6) var(--space-10);
+  margin-top: var(--space-10);
+  text-align: left;
+}
+
+.docamend__facts > div {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--d-line);
+}
+
+.docamend__facts dt {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+
+.docamend__facts dd {
+  margin: var(--space-1) 0 0;
+  color: var(--d-muted);
+  line-height: 1.5;
+}
+
+/* --- step dots --- */
+.docamend__rail {
+  position: absolute;
+  top: 50%;
+  right: calc(var(--gutter) * 0.3);
+  display: grid;
+  margin: 0;
+  padding: 0;
+  border-radius: 999px;
+  background: rgba(15, 17, 23, 0.82);
+  list-style: none;
+  transform: translateY(-50%);
+}
+
+.docamend__rail button {
+  display: grid;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.docamend__rail button::before {
+  width: 6px;
+  height: 6px;
+  border-radius: 6px;
+  background: #6b7086;
+  content: "";
+  transition: height 240ms var(--ease-out), background-color 240ms var(--ease-out);
+}
+
+.docamend__rail button:hover::before {
+  background: var(--d-ink);
+}
+
+.docamend__rail button.is-active::before {
+  height: 22px;
+  background: var(--d-mark);
+}
+
+/* --- portrait and small screens: the paper above, the words below --- */
+@media (max-width: 1023px), (max-aspect-ratio: 21 / 20) {
+  .docamend__step:not(.docamend__step--title, .docamend__step--end) {
+    top: auto;
+    right: var(--gutter);
+    bottom: 5rem;
+    width: auto;
+    max-width: 34rem;
+    transform: translateY(28px);
+  }
+
+  .docamend__step.is-active:not(.docamend__step--title, .docamend__step--end) {
+    transform: none;
+  }
+
+  .docamend__step h4 {
+    font-size: clamp(1.75rem, 6vw, 2.5rem);
+  }
+
+  .docamend__step h4 + p {
+    margin-top: var(--space-2);
+    font-size: var(--text-base);
+  }
+
+  .docamend__prompt,
+  .docamend__answer {
+    margin-top: var(--space-4);
+    padding-block: var(--space-3);
+  }
+
+  .docamend__typed,
+  .docamend__answer > p:not(.docamend__question) {
+    font-size: var(--text-base);
+  }
+
+  .docamend__pill {
+    margin-top: var(--space-2);
+  }
+
+  .docamend__name {
+    font-size: clamp(3rem, 15vw, 8rem);
+  }
+
+  .docamend__facts {
+    gap: var(--space-4) var(--space-6);
+    margin-top: var(--space-6);
+  }
+}
+
+@media (max-width: 720px) {
+  .docamend__rail {
+    display: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .docamend__facts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+
+  .docamend__facts > div {
+    padding-top: var(--space-2);
+  }
+
+  .docamend__facts dt,
+  .docamend__facts dd {
+    font-size: var(--text-sm);
+  }
+}
+
+/* --- without the scene: every step, one after the other --- */
+.docamend--still {
+  height: auto;
+}
+
+.docamend--still .docamend__stage {
+  position: relative;
+  height: auto;
+  clip-path: none;
+}
+
+.docamend--still .docamend__steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr));
+  gap: var(--space-16) var(--space-12);
+  height: auto;
+  padding-block: var(--section-y);
+}
+
+.docamend--still .docamend__step.docamend__step {
+  position: relative;
+  inset: auto;
+  width: auto;
+  max-width: none;
+  transform: none;
+}
+
+.docamend--still :is(.docamend__step--title, .docamend__step--end) {
+  grid-column: 1 / -1;
+}
+
+.docamend--still .docamend__typed i {
+  display: none;
+}

@@ -13,7 +13,7 @@ import "./sections/sections.css";
 /**
  * The portfolio page: application chrome from <AppShell>, content from the
  * section components. Section order here must match `config/navigation.js`,
- * which drives the rail, the drawer, the palette and the scroll spy.
+ * which drives the top bar, the drawer, the palette and the scroll spy.
  */
 function Portfolio() {
   return (

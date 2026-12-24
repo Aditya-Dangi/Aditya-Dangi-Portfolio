@@ -20,9 +20,9 @@ export const THEME_OPTIONS = ["light", "dark", "beige", "brown", "nordic", "cont
  * @type {Record<ResolvedTheme, string>}
  */
 export const THEME_ACCENT_COLORS = {
-  light: "#4f46e5",
-  dark: "#7c86f5",
-  beige: "#97652f",
+  light: "#c93f1a",
+  dark: "#ff7d5c",
+  beige: "#7f5120",
   brown: "#d99a4e",
   nordic: "#5eb3d6",
   contrast: "#2f6bff",
@@ -74,8 +74,8 @@ export function resolveTheme(preference) {
 
 /** The theme's own --bg-canvas value, for the mobile chrome meta tag below. */
 const META_THEME_COLOR = {
-  light: "#ffffff",
-  dark: "#08090b",
+  light: "#f7f8f6",
+  dark: "#0b0e0d",
   beige: "#f3ede2",
   brown: "#1a120b",
   nordic: "#0d1520",

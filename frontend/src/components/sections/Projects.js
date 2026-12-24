@@ -2,7 +2,7 @@ import React, { useLayoutEffect, useRef } from "react";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { FiArrowUpRight, FiGithub } from "react-icons/fi";
 import { projects } from "../../data/portfolio";
-import { useMediaQuery, usePrefersReducedMotion } from "../../hooks/useMediaQuery";
+import { usePrefersReducedMotion } from "../../hooks/useMediaQuery";
 import { Button, Reveal } from "../ui";
 import { DocamendShowcase } from "./DocamendShowcase";
 import { ProjectArt } from "./ProjectArt";
@@ -12,9 +12,8 @@ import { RepoStats } from "./RepoStats";
  * Docamend first, in a scene of its own that spans the whole page, then the
  * other projects as a deck. Every card pins below the header, and the ones already
  * read shrink back slightly as the next slides over them. A card taller than
- * the screen pins by its bottom edge instead, so its links are always reached
- * before it is covered. Single-column widths get a plain list (matched in
- * sections.css).
+ * the screen, as on phones, pins by its bottom edge instead, so all of it is
+ * read before it is covered.
  */
 export function Projects() {
   const deckRef = useRef(null);
@@ -22,7 +21,6 @@ export function Projects() {
     target: deckRef,
     offset: ["start start", "end end"],
   });
-  const pinned = useMediaQuery("(min-width: 1024px)");
   const reduceMotion = usePrefersReducedMotion();
 
   // CSS can't pin an element relative to its own height, so publish it.
@@ -65,7 +63,7 @@ export function Projects() {
               index={index}
               total={projects.length}
               progress={scrollYProgress}
-              shrink={pinned && !reduceMotion}
+              shrink={!reduceMotion}
             />
           ))}
         </ol>

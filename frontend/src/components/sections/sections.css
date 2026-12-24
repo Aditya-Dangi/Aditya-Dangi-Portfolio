@@ -434,7 +434,18 @@
 
 .deck {
   display: grid;
-  gap: var(--space-8);
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14vh;
+}
+
+.deck__slot {
+  --pin-top: calc(var(--header-h) + var(--space-4) + var(--deck-index) * 14px);
+
+  position: sticky;
+  /* Below the header, or bottom-aligned when the card is too tall to fit. */
+  top: min(var(--pin-top), calc(100vh - var(--card-height, 0px) - var(--space-6)));
+  /* Phones: measured with the address bar showing, so it never hides links. */
+  top: min(var(--pin-top), calc(100svh - var(--card-height, 0px) - var(--space-6)));
 }
 
 .project {
@@ -444,7 +455,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-2xl);
   background: var(--surface-1);
-  transform-origin: top center;
+  transform-origin: bottom center;
 }
 
 .project__body {
@@ -528,25 +539,21 @@
   }
 }
 
-/* Keep this breakpoint in step with Projects.js. */
-@media (min-width: 1024px) {
-  /* Equal heights, or a taller card would show from under a shorter one. */
+/* Equal heights, or a taller card would show from under a shorter one. On
+   phones every card is taller than the screen, so there it can't. */
+@media (min-width: 721px) {
   .deck {
     grid-auto-rows: 1fr;
-    gap: 14vh;
-  }
-
-  .deck__slot {
-    position: sticky;
-    /* Below the header, or bottom-aligned when the card is too tall to fit. */
-    top: min(
-      calc(var(--header-h) + var(--space-4) + var(--deck-index) * 14px),
-      calc(100vh - var(--card-height, 0px) - var(--space-6))
-    );
   }
 
   .project {
     height: 100%;
+  }
+}
+
+@media (min-width: 1024px) {
+  .project {
+    transform-origin: top center;
     min-height: min(40rem, calc(100vh - var(--header-h) - 7rem));
   }
 }

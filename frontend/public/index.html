@@ -99,6 +99,16 @@
   </head>
   <body>
     <noscript>You need to enable JavaScript to run this app.</noscript>
+    <!-- Netlify reads the contact form's fields from this copy when it deploys;
+         the real one is in src/components/sections/contact/LetterForm.js. -->
+    <form name="contact" data-netlify="true" netlify-honeypot="bot-field" hidden>
+      <input name="subject" />
+      <input name="name" />
+      <input name="email" type="email" />
+      <input name="topic" />
+      <textarea name="message"></textarea>
+      <input name="bot-field" />
+    </form>
     <div id="root"></div>
   </body>
 </html>

@@ -1,6 +1,7 @@
 import React from "react";
 import { FiArrowUpRight, FiDownload, FiMail } from "react-icons/fi";
 import { profile } from "../../data/portfolio";
+import { goToLetter } from "../../lib/goToLetter";
 import { Button, KineticText, Magnetic } from "../ui";
 import { HeroCube } from "./HeroCube";
 
@@ -20,7 +21,7 @@ export function Hero() {
 
           <div className="hero__actions">
             <Magnetic strength={0.3}>
-              <Button as="a" variant="accent" size="lg" href={`mailto:${profile.email}`}>
+              <Button as="a" variant="accent" size="lg" href="#contact" onClick={goToLetter}>
                 <FiMail aria-hidden="true" />
                 Contact me
               </Button>

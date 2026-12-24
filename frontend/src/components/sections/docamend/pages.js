@@ -1,4 +1,4 @@
-import { CanvasTexture, SRGBColorSpace } from "three";
+import { CanvasTexture, Color, SRGBColorSpace } from "three";
 
 /**
  * The paper in the Docamend scene, drawn on canvases: a sheet of anonymous
@@ -125,8 +125,9 @@ export function drawAgreement(version, width = 1400) {
 /** How many different pages `drawCrowd` puts side by side. */
 export const CROWD_VARIANTS = 4;
 
-/** Pages that are only ever seen from a distance: text reduced to strokes. */
-export function drawCrowd(width = 300) {
+/** Pages only ever seen from a distance: text as strokes, pictures in a pale `accent`. */
+export function drawCrowd(accent, width = 300) {
+  const picture = new Color(PAPER).lerp(accent, 0.28).getStyle();
   const height = Math.round(width * PAGE_RATIO);
   const [canvas, c] = createCanvas(width * CROWD_VARIANTS, height);
   for (let variant = 0; variant < CROWD_VARIANTS; variant += 1) {
@@ -152,7 +153,7 @@ export function drawCrowd(width = 300) {
       for (let row = 0; row < 4; row += 1) c.strokeRect(x + inset, height * (0.43 + row * 0.05), full, height * 0.05);
     }
     if (variant === 3) {
-      c.fillStyle = "#dcdafb";
+      c.fillStyle = picture;
       c.fillRect(x + inset, height * 0.63, full, height * 0.18);
     }
   }

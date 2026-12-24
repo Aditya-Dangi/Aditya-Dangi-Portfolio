@@ -100,6 +100,7 @@ export function DocamendShowcase() {
         const { createDocamendScene } = await import("./docamend/scene");
         if (cancelled) return;
         scene = createDocamendScene(canvas, {
+          stage,
           light: window.matchMedia("(max-width: 720px)").matches,
           onLayout,
         });
@@ -126,6 +127,8 @@ export function DocamendShowcase() {
       resizer.observe(stage);
       const watcher = new IntersectionObserver(([entry]) => scene.setRunning(entry.isIntersecting));
       watcher.observe(stage);
+      const theme = new MutationObserver(() => scene.refreshTheme());
+      theme.observe(document.documentElement, { attributeFilter: ["data-theme"] });
       window.addEventListener("scroll", onScroll, { passive: true });
 
       const onMove = (event) =>
@@ -138,6 +141,7 @@ export function DocamendShowcase() {
       cleanup = () => {
         resizer.disconnect();
         watcher.disconnect();
+        theme.disconnect();
         window.removeEventListener("scroll", onScroll);
         stage.removeEventListener("pointermove", onMove);
         scene.dispose();

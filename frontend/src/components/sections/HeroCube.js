@@ -75,9 +75,11 @@ const PARTS = [
   },
 ];
 
-/** Space kept for a label's text, so none runs off the side of the page. */
+/** Space kept for a label, closed and opened, so none runs off the stage. */
 const LABEL_WIDTH = 150;
 const CARD_WIDTH = 236;
+const LABEL_HEIGHT = 50;
+const CARD_HEIGHT = 94;
 
 const FIRST_OPEN_MS = 1500;
 const STAY_OPEN_MS = 24000;
@@ -115,11 +117,17 @@ export function HeroCube() {
     // A canvas keeps the state of its last scene, so each scene gets its own.
     const canvas = document.createElement("canvas");
     let cleanup = () => {};
+    const header = parseFloat(
+      getComputedStyle(document.documentElement).getPropertyValue("--header-h")
+    );
     let lastLabels;
     const lastPlace = {};
 
     // Written straight to the DOM: this runs on every frame.
     const onLayout = ({ shown, unit, width, points, lifts }) => {
+      // Read before anything is written, while the layout is still current.
+      const stage = canvasRef.current.getBoundingClientRect();
+      const covered = Math.max(0, header - stage.top);
       // Setting it restyles every label, so only while it changes.
       const labels = shown.toFixed(3);
       if (labels !== lastLabels) host.style.setProperty("--labels", labels);
@@ -130,7 +138,11 @@ export function HeroCube() {
         const [x, y] = points[id];
         const room = LABEL_WIDTH + (CARD_WIDTH - LABEL_WIDTH) * lifts[id];
         const limit = align === "right" ? Infinity : width - room;
-        const [endX, endY] = [Math.min(x + offset[0] * scale, limit), y + offset[1] * scale];
+        const endX = Math.min(x + offset[0] * scale, limit);
+        // An opened card also keeps clear of the page header above it.
+        const half = (LABEL_HEIGHT + (CARD_HEIGHT - LABEL_HEIGHT) * lifts[id]) / 2;
+        const top = half + (covered + 6) * lifts[id];
+        const endY = Math.max(top, Math.min(y + offset[1] * scale, stage.height - half));
         const label = labelRefs.current[id];
         const line = lineRefs.current[id];
         if (!label || !line) return;

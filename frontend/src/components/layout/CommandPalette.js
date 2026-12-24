@@ -22,6 +22,7 @@ import {
   FiSun,
 } from "react-icons/fi";
 import { cn } from "../../lib/cn";
+import { goToLetter } from "../../lib/goToLetter";
 import { scrollToSection } from "../../lib/scroll";
 import { THEME_ACCENT_COLORS } from "../../lib/theme";
 import { usePresence } from "../../hooks/usePresence";
@@ -131,13 +132,11 @@ export function CommandPalette({ open, onClose }) {
       {
         id: "link-email",
         group: "Links",
-        label: "Send an email",
-        hint: profile.email,
+        label: "Write me a letter",
+        hint: "Sends straight to my inbox",
         icon: <FiMail />,
-        keywords: `email mail contact ${profile.email}`,
-        perform: () => {
-          window.location.href = `mailto:${profile.email}`;
-        },
+        keywords: `email mail message send contact form ${profile.email}`,
+        perform: () => goToLetter(),
       },
       {
         id: "link-copy-email",

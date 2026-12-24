@@ -63,7 +63,7 @@ export const sections = [
   {
     id: "contact",
     label: "Contact",
-    hint: "Email, phone and social profiles",
+    hint: "Write to me, email, phone and social profiles",
     icon: FiMail,
   },
 ];

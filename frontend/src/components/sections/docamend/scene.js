@@ -13,6 +13,7 @@ import {
   PerspectiveCamera,
   PlaneGeometry,
   Quaternion,
+  SRGBColorSpace,
   Scene,
   ShaderMaterial,
   Vector3,
@@ -31,8 +32,6 @@ import { CROWD_VARIANTS, PAGE_RATIO, drawAgreement, drawCrowd } from "./pages";
  * All pages of the crowd are one instanced mesh, so they cost one draw call.
  */
 
-const BACKDROP = "#0f1117";
-const ACCENT = "#6366f1";
 const MARKS = { proof: "#fde047", old: "#fca5a5", new: "#86efac" };
 const WHITE = new Color("#ffffff");
 const CAMERA_Z = 10;
@@ -132,7 +131,25 @@ const fragmentShader = /* glsl */ `
   }
 `;
 
-export function createDocamendScene(canvas, { light = false, onLayout }) {
+/** The ground and accent in use on `stage`, whatever way the CSS writes them. */
+function readTheme(stage) {
+  const probe = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  const read = (css) => {
+    probe.fillStyle = css;
+    probe.fillRect(0, 0, 1, 1);
+    const [r, g, b] = probe.getImageData(0, 0, 1, 1).data;
+    return new Color().setRGB(r / 255, g / 255, b / 255, SRGBColorSpace);
+  };
+  const style = getComputedStyle(stage);
+  return {
+    backdrop: read(style.backgroundColor),
+    accent: read(style.getPropertyValue("--accent").trim()),
+  };
+}
+
+/** `stage` is the element behind the canvas; its colours are the scene's. */
+export function createDocamendScene(canvas, { stage, light = false, onLayout }) {
+  let theme = readTheme(stage);
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.toneMapping = NoToneMapping;
   const scene = new Scene();
@@ -149,8 +166,8 @@ export function createDocamendScene(canvas, { light = false, onLayout }) {
       side: 2,
       uniforms: {
         page: { value: map },
-        backdrop: { value: new Color(BACKDROP) },
-        accent: { value: new Color(ACCENT) },
+        backdrop: { value: theme.backdrop },
+        accent: { value: theme.accent },
         look: { value: new Vector4() },
       },
       ...options,
@@ -158,7 +175,7 @@ export function createDocamendScene(canvas, { light = false, onLayout }) {
 
   /* ---- the crowd --------------------------------------------------------- */
   const COUNT = light ? 30 : 56;
-  const crowdMap = drawCrowd();
+  let crowdMap = drawCrowd(theme.accent);
   const crowdGeometry = sheet.clone();
   const looks = new InstancedBufferAttribute(new Float32Array(COUNT * 4), 4).setUsage(DynamicDrawUsage);
   crowdGeometry.setAttribute("look", looks);
@@ -405,6 +422,17 @@ export function createDocamendScene(canvas, { light = false, onLayout }) {
       if (!loop.running) draw(0);
     },
     setRunning: loop.setRunning,
+    refreshTheme() {
+      theme = readTheme(stage);
+      crowdMap.dispose();
+      crowdMap = drawCrowd(theme.accent);
+      crowd.material.uniforms.page.value = crowdMap;
+      [crowd, ...agreements.map(({ mesh }) => mesh)].forEach(({ material }) => {
+        material.uniforms.backdrop.value = theme.backdrop;
+        material.uniforms.accent.value = theme.accent;
+      });
+      if (!loop.running) draw(0);
+    },
     /** How far the visitor has scrolled through the scene, 0 to 1. */
     setProgress(value) {
       wanted = clamp(value);

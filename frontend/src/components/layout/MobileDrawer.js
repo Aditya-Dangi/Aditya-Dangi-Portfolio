@@ -10,6 +10,7 @@ import {
   FiX,
 } from "react-icons/fi";
 import { cn } from "../../lib/cn";
+import { goToLetter } from "../../lib/goToLetter";
 import { scrollToSection } from "../../lib/scroll";
 import { THEME_ACCENT_COLORS } from "../../lib/theme";
 import { usePresence } from "../../hooks/usePresence";
@@ -173,7 +174,17 @@ export function MobileDrawer({ open, onClose, activeId }) {
         </div>
 
         <div className="drawer__footer">
-          <Button as="a" variant="accent" fullWidth href={`mailto:${profile.email}`}>
+          <Button
+            as="a"
+            variant="accent"
+            fullWidth
+            href="#contact"
+            onClick={(event) => {
+              event.preventDefault();
+              onClose();
+              window.setTimeout(goToLetter, 80);
+            }}
+          >
             <FiMail aria-hidden="true" />
             Contact me
           </Button>

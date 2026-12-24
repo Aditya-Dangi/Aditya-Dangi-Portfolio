@@ -1,0 +1,541 @@
+/* -------------------------------------------------------------------------
+   The contact letter. Paper and envelope keep their own colours in every
+   theme; the envelope is a deep shade of the theme's accent.
+
+   Parts from back to front: envelope back, open flap, letter (or its folding
+   copy), pocket, closed flap, seal. LetterForm.js sets `data-stage`, and the
+   times here must match its SEAL_MS and UNSEAL_MS.
+   ---------------------------------------------------------------------- */
+.mail {
+  --paper: #fbfaf5;
+  --ink: #1d1b18;
+  --ink-soft: #66615a;
+  --envelope: color-mix(in srgb, var(--accent) 34%, #100d0c);
+  --envelope-h: clamp(11rem, 46cqi, 16rem);
+  --tuck: calc(var(--envelope-h) * 0.42);
+
+  position: relative;
+  container-type: inline-size;
+  width: 100%;
+  max-width: 38rem;
+  scroll-margin-top: calc(var(--header-h) + var(--space-4));
+}
+
+.mail:focus {
+  outline: none;
+}
+
+.mail__scene {
+  position: relative;
+  padding-bottom: calc(var(--envelope-h) - var(--tuck));
+}
+
+.mail__back,
+.mail__pocket,
+.mail__flap {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: var(--envelope-h);
+}
+
+.mail__back {
+  z-index: 0;
+  border-radius: 6px 6px 12px 12px;
+  background: color-mix(in srgb, var(--envelope) 72%, #000);
+  box-shadow: 0 30px 60px -18px rgba(0, 0, 0, 0.5);
+}
+
+.mail__flap {
+  z-index: 0;
+  bottom: calc(var(--envelope-h) * 0.38);
+  height: calc(var(--envelope-h) * 0.62);
+  background: color-mix(in srgb, var(--envelope) 88%, #fff);
+  clip-path: polygon(0 0, 100% 0, 54% 95%, 52% 99%, 50% 100%, 48% 99%, 46% 95%);
+  transform: perspective(1400px) rotateX(180deg);
+  transform-origin: top center;
+  transition: transform 420ms var(--ease-in-out), z-index 0s 210ms;
+}
+
+.mail__pocket {
+  z-index: 3;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+  padding-bottom: calc(var(--envelope-h) * 0.2);
+  border-radius: 0 0 12px 12px;
+  pointer-events: none;
+}
+
+.mail__pocket svg:not(.btn svg) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.mail__side {
+  fill: var(--envelope);
+}
+
+.mail__bottom {
+  fill: color-mix(in srgb, var(--envelope) 93%, #fff);
+  stroke: color-mix(in srgb, var(--envelope) 78%, #000);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.contact .mail__send {
+  position: relative;
+  border-color: transparent;
+  background: var(--paper);
+  color: var(--ink);
+  pointer-events: auto;
+  transition: opacity 200ms var(--ease-out), visibility 0s, transform 200ms var(--ease-out);
+}
+
+.contact .mail__send:hover {
+  background: #fff;
+  transform: translateY(-2px);
+}
+
+.contact .mail__send:focus-visible {
+  outline-color: var(--paper);
+}
+
+.mail__send svg {
+  transition: transform 300ms var(--ease-out);
+}
+
+.mail__send:hover svg {
+  transform: translate(2px, -2px) rotate(8deg);
+}
+
+.mail__seal {
+  position: absolute;
+  z-index: 5;
+  bottom: calc(var(--envelope-h) * 0.38 - 2rem);
+  left: calc(50% - 2rem);
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  border: 3px solid var(--paper);
+  border-radius: 50%;
+  background: #0b0e0d;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+  opacity: 0;
+  transform: scale(1.9) rotate(-24deg);
+  transition: opacity 120ms, transform 200ms var(--ease-out);
+}
+
+/* --- The letter --------------------------------------------------------- */
+.letter {
+  position: relative;
+  z-index: 2;
+  margin-inline: clamp(0.75rem, 4cqi, 1.75rem);
+  padding: clamp(1.5rem, 6cqi, 2.5rem) clamp(1.25rem, 6cqi, 2.5rem)
+    calc(var(--tuck) + 1.25rem);
+  border-radius: 4px;
+  background: var(--paper);
+  box-shadow: 0 2px 24px rgba(0, 0, 0, 0.18);
+  color: var(--ink);
+  font-size: clamp(1.0625rem, 3.2cqi, 1.25rem);
+  line-height: 1.5;
+  /* Rises out of the envelope the first time it is seen. */
+  transform: translateY(calc(var(--envelope-h) * 0.5));
+  transition: transform 1100ms var(--ease-out), box-shadow 300ms;
+}
+
+.is-out .letter {
+  transform: none;
+}
+
+/* Pointing at Send dips the letter towards the envelope. */
+.is-out .mail__scene:has(.mail__send:hover) .letter {
+  transform: translateY(6px);
+  transition-duration: 300ms;
+}
+
+.letter__greeting {
+  margin-bottom: 0.5em;
+  font-size: 1.6em;
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-tight);
+  line-height: 1.2;
+}
+
+.letter__line {
+  margin: 0;
+  padding: 0.35em 0;
+  border: 0;
+}
+
+.letter input:not([type="radio"]),
+.letter textarea {
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-weight: var(--weight-semibold);
+}
+
+.letter input:not([type="radio"]) {
+  width: 13em;
+  max-width: 100%;
+  padding: 0.15em 0.25em;
+  border-bottom: 2px solid color-mix(in srgb, var(--ink) 32%, transparent);
+  transition: border-color 160ms, background-color 160ms;
+}
+
+.letter ::placeholder {
+  color: var(--ink-soft);
+  font-weight: var(--weight-normal);
+  opacity: 1;
+}
+
+.letter input:not([type="radio"]):hover {
+  border-color: var(--ink);
+}
+
+.letter input:not([type="radio"]):focus,
+.letter textarea:focus {
+  border-color: var(--ink);
+  outline: none;
+  background-color: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.letter input:-webkit-autofill {
+  box-shadow: inset 0 0 0 100px var(--paper);
+  -webkit-text-fill-color: var(--ink);
+}
+
+.letter [aria-invalid="true"]:not([type="radio"]) {
+  border-color: #b3261e;
+}
+
+.letter__topics {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4em;
+}
+
+/* A legend only sits in the flex row when it floats. */
+.letter__topics legend {
+  float: left;
+  padding: 0;
+  margin-right: 0.15em;
+}
+
+.letter__topic {
+  position: relative;
+  cursor: pointer;
+}
+
+.letter__topic input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.letter__topic span {
+  display: block;
+  padding: 0.3em 0.75em;
+  border: 1.5px solid color-mix(in srgb, var(--ink) 32%, transparent);
+  border-radius: var(--radius-full);
+  font-size: 0.875em;
+  font-weight: var(--weight-medium);
+  transition: background-color 160ms, color 160ms, border-color 160ms;
+}
+
+.letter__topic:hover span {
+  border-color: var(--ink);
+}
+
+.letter__topic input:checked + span {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.letter__topic input:focus-visible + span {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* Ruled lines that move with the writing. */
+.letter textarea {
+  --rule: 1.9em;
+
+  display: block;
+  width: 100%;
+  margin-block: 0.5em;
+  padding: 0 0.25em;
+  background-image: linear-gradient(
+    to bottom,
+    transparent calc(100% - 1px),
+    color-mix(in srgb, var(--ink) 20%, transparent) 0
+  );
+  background-attachment: local;
+  background-size: 100% var(--rule);
+  line-height: var(--rule);
+  resize: none;
+}
+
+.letter__error {
+  display: block;
+  color: #b3261e;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.letter__failed {
+  margin-top: 0.75em;
+  padding: 0.7em 0.9em;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, #b3261e 10%, var(--paper));
+  color: #8c1d18;
+  font-size: var(--text-sm);
+}
+
+.letter__failed:focus {
+  outline: none;
+}
+
+.letter__failed a {
+  font-weight: var(--weight-semibold);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.letter .letter__trap {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+}
+
+/* --- Folding ------------------------------------------------------------ */
+.fold {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  right: clamp(0.75rem, 4cqi, 1.75rem);
+  left: clamp(0.75rem, 4cqi, 1.75rem);
+  height: calc(var(--third, 0px) * 3);
+  visibility: hidden;
+  transform-origin: 50% 50%;
+  transition: transform 450ms var(--ease-in-out) 350ms;
+}
+
+.fold__panel {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: calc(var(--third, 0px) + 0.5px);
+  overflow: hidden;
+  background: var(--paper);
+  transition: transform 480ms var(--ease-in-out);
+}
+
+.fold__panel--middle {
+  top: var(--third);
+}
+
+/* Blank backs: the writing is only on the front, so cover it past halfway. */
+.fold__panel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#efece3, #e4e0d5);
+  opacity: 0;
+}
+
+.fold__panel--bottom {
+  top: calc(var(--third) * 2);
+  transform-origin: top center;
+  transition-delay: 1150ms;
+}
+
+.fold__panel--bottom::after {
+  transition: opacity 0s 1390ms;
+}
+
+.fold__panel--top {
+  top: 0;
+  transform-origin: bottom center;
+  transition-delay: 800ms;
+}
+
+.fold__panel--top::after {
+  background: linear-gradient(#fdfcf8, #ece8de);
+  transition: opacity 0s 1040ms;
+}
+
+.fold__copy {
+  position: absolute;
+  right: 0;
+  left: 0;
+}
+
+.fold__panel--middle .fold__copy {
+  top: calc(var(--third) * -1);
+}
+
+.fold__panel--bottom .fold__copy {
+  top: calc(var(--third) * -2);
+}
+
+.fold__copy .letter {
+  z-index: auto;
+  margin: 0;
+  box-shadow: none;
+  transform: none;
+  transition: none;
+}
+
+[data-stage="folding"] .letter,
+[data-stage="unfolding"] .letter,
+[data-stage="sent"] .mail__scene {
+  visibility: hidden;
+}
+
+[data-stage="folding"] .fold,
+[data-stage="unfolding"] .fold,
+[data-stage="folding"] .fold .letter,
+[data-stage="unfolding"] .fold .letter {
+  visibility: visible;
+}
+
+[data-stage="folding"] .mail__send,
+[data-stage="unfolding"] .mail__send {
+  opacity: 0;
+  visibility: hidden;
+  transition-delay: 0s, 200ms, 0s;
+}
+
+[data-stage="folding"] .fold__panel--bottom {
+  transform: perspective(1400px) rotateX(180deg);
+  transition-delay: 0ms;
+}
+
+[data-stage="folding"] .fold__panel--top {
+  transform: perspective(1400px) rotateX(-180deg);
+  transition-delay: 380ms;
+}
+
+[data-stage="folding"] .fold__panel--bottom::after {
+  opacity: 1;
+  transition-delay: 240ms;
+}
+
+[data-stage="folding"] .fold__panel--top::after {
+  opacity: 1;
+  transition-delay: 620ms;
+}
+
+[data-stage="folding"] .fold {
+  transform: translateY(var(--drop)) scale(var(--fit));
+  transition: transform 560ms var(--ease-in-out) 920ms;
+}
+
+[data-stage="folding"] .mail__flap {
+  z-index: 4;
+  transform: perspective(1400px) rotateX(0deg);
+  transition: transform 480ms var(--ease-in-out) 1460ms, z-index 0s 1700ms;
+}
+
+[data-stage="folding"] .mail__seal {
+  opacity: 1;
+  transform: none;
+  transition: opacity 100ms 1920ms, transform 340ms var(--ease-spring) 1920ms;
+}
+
+/* --- On its way --------------------------------------------------------- */
+.mail__trail {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.mail__trail polyline {
+  fill: none;
+  stroke: var(--text-on-accent);
+  stroke-dasharray: 0.1 11;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 3.5;
+  transition: opacity 900ms;
+}
+
+[data-stage="sent"] .mail__trail polyline {
+  opacity: 0;
+}
+
+.mail__sent {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  text-align: center;
+  pointer-events: none;
+}
+
+.mail__sent > * {
+  pointer-events: auto;
+  animation: sent-in 600ms var(--ease-out) both;
+}
+
+.mail__sent h3 {
+  font-size: var(--text-h2);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-tight);
+  line-height: var(--leading-tight);
+}
+
+.mail__sent h3:focus {
+  outline: none;
+}
+
+.mail__sent p {
+  max-width: 26rem;
+  font-size: var(--text-lg);
+  overflow-wrap: anywhere;
+}
+
+@keyframes sent-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .letter {
+    transform: none;
+  }
+
+  [data-stage="folding"] .letter {
+    visibility: visible;
+    opacity: 0.6;
+  }
+
+  [data-stage="folding"] .fold {
+    visibility: hidden;
+  }
+
+  .mail__sent > * {
+    animation: none;
+  }
+}

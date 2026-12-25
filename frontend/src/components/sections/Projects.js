@@ -2,7 +2,7 @@ import React, { useLayoutEffect, useRef } from "react";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { FiArrowUpRight, FiGithub } from "react-icons/fi";
 import { projects } from "../../data/portfolio";
-import { usePrefersReducedMotion } from "../../hooks/useMediaQuery";
+import { useMediaQuery, usePrefersReducedMotion } from "../../hooks/useMediaQuery";
 import { Button, Reveal } from "../ui";
 import { DocamendShowcase } from "./DocamendShowcase";
 import { FraudStory } from "./FraudStory";
@@ -13,8 +13,9 @@ import { RepoStats } from "./RepoStats";
  * Docamend first, in a scene of its own that spans the whole page, then the
  * other projects as a deck, led in by a scene about the first of them. Every
  * card pins below the header, and the ones already read shrink back slightly
- * as the next slides over them. A card taller than the screen, as on phones,
- * pins by its bottom edge instead, so all of it is read before it is covered.
+ * as the next slides over them. A card taller than the screen pins by its
+ * bottom edge instead, so all of it is read before it is covered. On phones and
+ * upright tablets no card fits, so there they follow one another.
  */
 export function Projects() {
   const deckRef = useRef(null);
@@ -23,6 +24,8 @@ export function Projects() {
     offset: ["start start", "end end"],
   });
   const reduceMotion = usePrefersReducedMotion();
+  // The same width as in sections.css.
+  const isStacked = useMediaQuery("(min-width: 1024px)");
 
   // CSS can't pin an element relative to its own height, so publish it.
   useLayoutEffect(() => {
@@ -69,7 +72,7 @@ export function Projects() {
               index={index}
               total={projects.length}
               progress={scrollYProgress}
-              shrink={!reduceMotion}
+              shrink={isStacked && !reduceMotion}
             />
           ))}
         </ol>

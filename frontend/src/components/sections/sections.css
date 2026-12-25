@@ -446,17 +446,25 @@
 .deck {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 14vh;
+  gap: var(--space-8);
 }
 
-.deck__slot {
-  --pin-top: calc(var(--header-h) + var(--space-4) + var(--deck-index) * 14px);
+/* Only where a whole card fits on the screen. On phones and upright tablets
+   the next card would slide over text that is still being read. */
+@media (min-width: 1024px) {
+  .deck {
+    grid-auto-rows: 1fr;
+    gap: 14vh;
+  }
 
-  position: sticky;
-  /* Below the header, or bottom-aligned when the card is too tall to fit. */
-  top: min(var(--pin-top), calc(100vh - var(--card-height, 0px) - var(--space-6)));
-  /* Phones: measured with the address bar showing, so it never hides links. */
-  top: min(var(--pin-top), calc(100svh - var(--card-height, 0px) - var(--space-6)));
+  .deck__slot {
+    --pin-top: calc(var(--header-h) + var(--space-4) + var(--deck-index) * 14px);
+
+    position: sticky;
+    /* Below the header, or bottom-aligned when the card is too tall to fit. */
+    top: min(var(--pin-top), calc(100vh - var(--card-height, 0px) - var(--space-6)));
+    top: min(var(--pin-top), calc(100svh - var(--card-height, 0px) - var(--space-6)));
+  }
 }
 
 .project {
@@ -550,20 +558,10 @@
   }
 }
 
-/* Equal heights, or a taller card would show from under a shorter one. On
-   phones every card is taller than the screen, so there it can't. */
-@media (min-width: 721px) {
-  .deck {
-    grid-auto-rows: 1fr;
-  }
-
-  .project {
-    height: 100%;
-  }
-}
-
 @media (min-width: 1024px) {
   .project {
+    /* Equal heights, or a taller card would show from under a shorter one. */
+    height: 100%;
     transform-origin: top center;
     min-height: min(40rem, calc(100vh - var(--header-h) - 7rem));
   }

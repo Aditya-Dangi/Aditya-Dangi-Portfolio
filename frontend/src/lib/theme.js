@@ -82,6 +82,31 @@ const META_THEME_COLOR = {
   contrast: "#000000",
 };
 
+/** How long a new theme takes to wipe across the screen. */
+export const WIPE_MS = 650;
+
+/**
+ * Calls `repaint` when the theme changes: at once while `stage` is on screen,
+ * otherwise after the wipe, so nobody waits for something they cannot see.
+ * @param {Element} stage
+ * @param {() => void} repaint
+ * @returns {() => void} stop watching
+ */
+export function watchTheme(stage, repaint) {
+  let timer = 0;
+  const observer = new MutationObserver(() => {
+    clearTimeout(timer);
+    const { top, bottom } = stage.getBoundingClientRect();
+    if (bottom > 0 && top < window.innerHeight) repaint();
+    else timer = setTimeout(repaint, WIPE_MS + 100);
+  });
+  observer.observe(document.documentElement, { attributeFilter: ["data-theme"] });
+  return () => {
+    clearTimeout(timer);
+    observer.disconnect();
+  };
+}
+
 /**
  * Apply a resolved theme to the document. Also syncs the browser chrome
  * colour so mobile address bars match the surface behind them.

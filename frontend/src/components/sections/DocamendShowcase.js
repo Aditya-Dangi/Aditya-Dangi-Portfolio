@@ -3,6 +3,7 @@ import { FiArrowDown, FiArrowUp, FiArrowUpRight, FiFileText } from "react-icons/
 import logo from "../../assets/docamend.svg";
 import { flagship } from "../../data/portfolio";
 import { cn } from "../../lib/cn";
+import { watchTheme } from "../../lib/theme";
 import { useMediaQuery, usePrefersReducedMotion } from "../../hooks/useMediaQuery";
 import "./docamend/docamend.css";
 
@@ -133,8 +134,7 @@ export function DocamendShowcase() {
       resizer.observe(stage);
       const watcher = new IntersectionObserver(([entry]) => scene.setRunning(entry.isIntersecting));
       watcher.observe(stage);
-      const theme = new MutationObserver(() => scene.refreshTheme());
-      theme.observe(document.documentElement, { attributeFilter: ["data-theme"] });
+      const unwatchTheme = watchTheme(stage, scene.refreshTheme);
       window.addEventListener("scroll", onScroll, { passive: true });
 
       const onMove = (event) =>
@@ -147,7 +147,7 @@ export function DocamendShowcase() {
       cleanup = () => {
         resizer.disconnect();
         watcher.disconnect();
-        theme.disconnect();
+        unwatchTheme();
         window.removeEventListener("scroll", onScroll);
         stage.removeEventListener("pointermove", onMove);
         scene.dispose();

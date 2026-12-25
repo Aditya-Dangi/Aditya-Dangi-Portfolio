@@ -132,6 +132,11 @@ const fragmentShader = /* glsl */ `
     vec3 facing = gl_FrontFacing ? vFacing : -vFacing;
     float light = 0.4 + 0.62 * clamp(dot(facing, normalize(vec3(-0.25, 0.5, 1.0))), 0.0, 1.0);
     vec3 paper = gl_FrontFacing ? texture2D(page, vPage, crispness).rgb : vec3(0.72, 0.72, 0.78);
+    #ifdef CROWD
+      // The picture on the last kind of page, in a pale accent.
+      vec2 inside = step(vec2(0.78, 0.19), vPage) * step(vPage, vec2(0.97, 0.37));
+      if (gl_FrontFacing) paper = mix(paper, accent, 0.28 * inside.x * inside.y);
+    #endif
     vec3 color = paper * light;
     // A thin shaded edge keeps stacked sheets apart: a fine line up close,
     // never more than EDGE of the page from afar.
@@ -191,7 +196,7 @@ export function createDocamendScene(canvas, { stage, light = false, onLayout }) 
   /* ---- the crowd --------------------------------------------------------- */
   const COUNT = light ? 30 : 56;
   const crowdWidth = light ? 384 : 640;
-  let crowdMap = drawCrowd(theme.accent, crowdWidth);
+  const crowdMap = drawCrowd(crowdWidth);
   const crowdGeometry = sheet.clone();
   const looks = new InstancedBufferAttribute(new Float32Array(COUNT * 4), 4).setUsage(DynamicDrawUsage);
   crowdGeometry.setAttribute("look", looks);
@@ -460,9 +465,6 @@ export function createDocamendScene(canvas, { stage, light = false, onLayout }) 
     setRunning: loop.setRunning,
     refreshTheme() {
       theme = readTheme(stage);
-      crowdMap.dispose();
-      crowdMap = drawCrowd(theme.accent, crowdWidth);
-      crowd.material.uniforms.page.value = crowdMap;
       [crowd, ...agreements.map(({ mesh }) => mesh)].forEach(({ material }) => {
         material.uniforms.backdrop.value = theme.backdrop;
         material.uniforms.accent.value = theme.accent;

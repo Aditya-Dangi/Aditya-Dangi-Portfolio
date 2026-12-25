@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { FiBox } from "react-icons/fi";
 import { cn } from "../../lib/cn";
+import { watchTheme } from "../../lib/theme";
 import { useMediaQuery, usePrefersReducedMotion } from "../../hooks/useMediaQuery";
 import { Button } from "../ui";
 
@@ -212,11 +213,10 @@ export function HeroCube() {
         if (stage.clientWidth) scene.resize(stage.clientWidth, stage.clientHeight);
       });
       resizer.observe(stage);
-      const theme = new MutationObserver(() => scene.refreshTheme());
-      theme.observe(document.documentElement, { attributeFilter: ["data-theme"] });
+      const unwatchTheme = watchTheme(stage, scene.refreshTheme);
       cleanup = () => {
         resizer.disconnect();
-        theme.disconnect();
+        unwatchTheme();
         scene.dispose();
         canvas.remove();
         sceneRef.current = null;

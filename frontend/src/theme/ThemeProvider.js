@@ -12,6 +12,7 @@ import {
   getSystemTheme,
   readStoredPreference,
   storePreference,
+  WIPE_MS,
 } from "../lib/theme";
 
 /**
@@ -32,6 +33,7 @@ export function ThemeProvider({ children }) {
   const [preference, setPreferenceState] = useState(readStoredPreference);
   const [systemTheme, setSystemTheme] = useState(getSystemTheme);
   const origin = useRef(/** @type {[number, number] | null} */ (null));
+  const wipe = useRef(/** @type {ViewTransition | null} */ (null));
 
   const theme = preference === "system" ? systemTheme : preference;
 
@@ -76,7 +78,17 @@ export function ThemeProvider({ children }) {
         Math.max(x, window.innerWidth - x),
         Math.max(y, window.innerHeight - y)
       );
-      const transition = document.startViewTransition(() => applyTheme(theme));
+      const transition = document.startViewTransition(() => {
+        root.classList.add("theme-wipe");
+        applyTheme(theme);
+      });
+      wipe.current = transition;
+      transition.finished
+        .catch(() => {})
+        .then(() => {
+          // A newer change may already be wiping in.
+          if (wipe.current === transition) root.classList.remove("theme-wipe");
+        });
       transition.ready
         .then(() => {
           root.animate(
@@ -87,7 +99,7 @@ export function ThemeProvider({ children }) {
               ],
             },
             {
-              duration: 650,
+              duration: WIPE_MS,
               easing: "cubic-bezier(0.65, 0, 0.35, 1)",
               pseudoElement: "::view-transition-new(root)",
             }

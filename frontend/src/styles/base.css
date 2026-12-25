@@ -62,6 +62,15 @@ body {
   z-index: 1;
 }
 
+/* The wipe shows the new page live. Colours fading in underneath it would
+   repaint that page on every frame, so they switch at once instead. */
+.theme-wipe,
+.theme-wipe *,
+.theme-wipe *::before,
+.theme-wipe *::after {
+  transition: none !important;
+}
+
 /* Fallback cross-fade. Only background-color and color are forced: those are
    the large fields the eye follows, and animating borders or shadows on every
    node at once is what makes a theme switch stutter. */

@@ -1,0 +1,251 @@
+/* =========================================================================
+   Scroll stories — a picture that pins to the screen while its words change.
+   Used by the fraud scanner and the 500 dots. All colour comes from tokens;
+   the canvases read the same ones.
+   ========================================================================= */
+.story {
+  position: relative;
+  height: 520vh;
+}
+
+.story__stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+  background: radial-gradient(60% 70% at 68% 50%, color-mix(in srgb, var(--surface-2) 75%, transparent), transparent 70%);
+}
+
+.story__canvas,
+.story__lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.story__canvas canvas {
+  width: 100%;
+  height: 100%;
+}
+
+/* --- words --- */
+.story__steps {
+  position: relative;
+  max-width: var(--max-width);
+  height: 100%;
+  margin: 0 auto;
+  pointer-events: none;
+}
+
+.story__step {
+  position: absolute;
+  top: calc(50% + var(--header-h) / 2);
+  left: var(--gutter);
+  width: min(29vw, 27.5rem);
+  opacity: 0;
+  transform: translateY(calc(-50% + 18px));
+  transition: opacity 260ms var(--ease-out), transform 520ms var(--ease-out);
+}
+
+.story__step.is-on {
+  opacity: 1;
+  transform: translateY(-50%);
+  transition-delay: 90ms;
+}
+
+.story__kicker {
+  margin-bottom: var(--space-3);
+  color: var(--accent);
+  font-weight: var(--weight-semibold);
+}
+
+.story__title {
+  font-size: clamp(1.9rem, 1.1rem + 2.3vw, 3.4rem);
+  font-stretch: 108%;
+  letter-spacing: -0.03em;
+  line-height: 1.04;
+}
+
+.story__text {
+  margin-top: var(--space-4);
+  color: var(--text-secondary);
+  font-size: var(--text-lg);
+  line-height: 1.5;
+}
+
+/* --- small labels that follow things in the picture --- */
+.story__label,
+.story__scale {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms var(--ease-out);
+}
+
+.story__label {
+  padding: 0.55rem 0.8rem;
+  box-shadow: var(--shadow-md);
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.story__label b {
+  display: block;
+  color: var(--text-primary);
+  font-size: 0.9375rem;
+  font-weight: var(--weight-semibold);
+}
+
+.story__label i {
+  margin-left: 0.6rem;
+  color: var(--accent);
+  font-style: normal;
+}
+
+.story__label--note {
+  color: var(--text-primary);
+  font-weight: var(--weight-semibold);
+}
+
+.story__lines {
+  pointer-events: none;
+}
+
+.story__lines line {
+  stroke: var(--text-tertiary);
+  stroke-width: 1.2;
+  opacity: 0;
+  transition: opacity 220ms var(--ease-out);
+}
+
+.story__label.is-on,
+.story__scale.is-on {
+  opacity: 1;
+}
+
+.story__lines line.is-on {
+  opacity: 0.8;
+}
+
+.story__scale {
+  display: grid;
+  grid-template-columns: repeat(4, 6rem);
+  gap: 6px;
+  padding: 0.875rem 0.875rem 0.7rem;
+  border-radius: var(--radius-lg);
+}
+
+.story__scale span {
+  padding-top: 0.6rem;
+  border-top: 5px solid var(--surface-3);
+  color: var(--text-tertiary);
+  font-size: var(--text-sm);
+  transition: border-color 220ms ease, color 220ms ease;
+}
+
+.story__scale .is-lit {
+  border-color: var(--accent);
+}
+
+.story__scale .is-lit:last-child {
+  color: var(--text-primary);
+  font-weight: var(--weight-semibold);
+}
+
+@media not all and (hover: hover) and (pointer: fine) {
+  .story__hover {
+    display: none;
+  }
+}
+
+/* --- portrait and small screens: the words above, the picture below --- */
+@media (max-width: 759px), (max-aspect-ratio: 1/1) {
+  .story__step {
+    top: calc(var(--header-h) + var(--space-5));
+    right: var(--gutter);
+    width: auto;
+    max-width: 34rem;
+    transform: translateY(18px);
+  }
+
+  .story__step.is-on {
+    transform: none;
+  }
+
+  .story__kicker {
+    margin-bottom: var(--space-2);
+    font-size: var(--text-sm);
+  }
+
+  .story__text {
+    margin-top: var(--space-2);
+    font-size: var(--text-md);
+  }
+
+  .story__scale {
+    grid-template-columns: repeat(4, 4.4rem);
+  }
+
+  .story__label {
+    padding: 0.35rem 0.55rem;
+    font-size: var(--text-2xs);
+  }
+
+  .story__label b {
+    font-size: var(--text-xs);
+  }
+}
+
+/* Nothing can be pointed at here. */
+:is(.story--picture, .story--still) .story__hover {
+  display: none;
+}
+
+/* --- reduced motion: the first step beside the picture at rest --- */
+.story--picture {
+  height: auto;
+}
+
+.story--picture .story__stage {
+  position: relative;
+}
+
+/* --- without the picture: every step, one beside the other --- */
+.story--still {
+  height: auto;
+}
+
+.story--still .story__stage {
+  position: relative;
+  height: auto;
+  background: none;
+}
+
+.story--still .story__steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
+  gap: var(--space-10) var(--space-12);
+  align-items: start;
+  height: auto;
+  padding: 0 var(--gutter) var(--space-10);
+}
+
+.story--still .story__step {
+  position: relative;
+  inset: auto;
+  width: auto;
+  transform: none;
+}
+
+.story--still .story__title {
+  font-size: var(--text-h3);
+}

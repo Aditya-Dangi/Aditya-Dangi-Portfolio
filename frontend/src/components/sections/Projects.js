@@ -5,15 +5,16 @@ import { projects } from "../../data/portfolio";
 import { usePrefersReducedMotion } from "../../hooks/useMediaQuery";
 import { Button, Reveal } from "../ui";
 import { DocamendShowcase } from "./DocamendShowcase";
+import { FraudStory } from "./FraudStory";
 import { ProjectArt } from "./ProjectArt";
 import { RepoStats } from "./RepoStats";
 
 /**
  * Docamend first, in a scene of its own that spans the whole page, then the
- * other projects as a deck. Every card pins below the header, and the ones already
- * read shrink back slightly as the next slides over them. A card taller than
- * the screen, as on phones, pins by its bottom edge instead, so all of it is
- * read before it is covered.
+ * other projects as a deck, led in by a scene about the first of them. Every
+ * card pins below the header, and the ones already read shrink back slightly
+ * as the next slides over them. A card taller than the screen, as on phones,
+ * pins by its bottom edge instead, so all of it is read before it is covered.
  */
 export function Projects() {
   const deckRef = useRef(null);
@@ -51,10 +52,15 @@ export function Projects() {
 
       <DocamendShowcase />
 
-      <div className="section">
+      <div className="section projects__lead">
         <Reveal direction="up">
           <h3 className="projects__more">More projects</h3>
         </Reveal>
+      </div>
+
+      <FraudStory />
+
+      <div className="section projects__deck">
         <ol className="deck" ref={deckRef}>
           {projects.map((project, index) => (
             <ProjectCard

@@ -12,6 +12,7 @@ import React, {
 import { useScrollSpy } from "../../hooks/useScrollSpy";
 import { useHotkeys } from "../../hooks/useHotkeys";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
+import { watchViewportShift } from "../../lib/viewportShift";
 import { sectionIds } from "../../config/navigation";
 import { TopBar } from "./TopBar";
 import { BackToTop } from "./BackToTop";
@@ -87,6 +88,8 @@ export function AppShell({ children, footer }) {
   useEffect(() => {
     if (isDesktop) setDrawerOpen(false);
   }, [isDesktop]);
+
+  useEffect(watchViewportShift, []);
 
   const renderDrawer = useLazyMount(drawerOpen);
   const renderPalette = useLazyMount(paletteOpen);

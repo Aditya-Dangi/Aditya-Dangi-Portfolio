@@ -1,244 +1,233 @@
-import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
-import { motion } from "framer-motion";
+import React, { useCallback, useEffect, useRef } from "react";
 import { cn } from "../../lib/cn";
+import { createFrameLoop } from "../../lib/frameLoop";
+import { watchTheme } from "../../lib/theme";
 import { FallbackSkillIcon, skillIcons } from "../../config/skillIcons";
-import { RINGS, TECHNOLOGIES } from "../../data/techStack";
-import { usePrefersReducedMotion } from "../../hooks/useMediaQuery";
+import { TECH_NAMES, TECHNOLOGIES } from "../../data/techStack";
+import { useMediaQuery, usePrefersReducedMotion } from "../../hooks/useMediaQuery";
+import { createOrbitScene } from "./orbit/orbitScene";
+
+/** Long enough to move from a technology to one of those around it. */
+const LET_GO_MS = 260;
+/** A press that moves further than this turns the system instead of opening something. */
+const DRAG_PX = 6;
+/** How far beside an icon still counts, in pixels. */
+const SPARE = { mouse: 6, touch: 12 };
 
 /**
- * Ring radius as a percentage of the stage's inline size (`cqi`), one entry
- * per ring in `RINGS` — a missing one would put two rings on the same circle.
- * Nodes of neighbouring rings often pass at the same angle, so a gap has to
- * fit half a node, half a hovered one (12% larger) and its glow: about 6cqi
- * for the 5.2cqi node in sections.css. The outermost
- * value also needs enough margin to 50 (the stage edge) to clear the node's
- * radius, or it gets clipped by the stage's `overflow: hidden`.
- */
-const RADIUS_PERCENT = [11.2, 18.2, 25.3, 32.3, 39.4, 46.4];
-
-/** Slow, alternating per-ring rotation so the orbit visibly moves. */
-const RING_DURATION_S = [46, 58, 70, 82, 94, 106];
-
-/** Golden angle stagger keeps each ring's first item from lining up in a spoke. */
-const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
-
-function ringNodes(ring, ringIndex) {
-  const count = ring.items.length;
-  const angleOffset = ringIndex * GOLDEN_ANGLE - Math.PI / 2;
-  const radius = RADIUS_PERCENT[ringIndex] ?? RADIUS_PERCENT[RADIUS_PERCENT.length - 1];
-  return ring.items.map((name, index) => {
-    const angle = angleOffset + (2 * Math.PI * index) / count;
-    return {
-      name,
-      left: 50 + radius * Math.cos(angle),
-      top: 50 + radius * Math.sin(angle),
-    };
-  });
-}
-
-const NODE_MOTION = {
-  hidden: { opacity: 0, scale: 0.5 },
-  visible: (delay) => ({
-    opacity: 1,
-    scale: 1,
-    transition: { delay, duration: 0.3, ease: "easeOut" },
-  }),
-};
-
-/**
- * Concentric-ring "tech orbit" — a decorative, at-a-glance visualization of
- * the same registry `TechGrid` renders as a searchable grid. Reads `RINGS`/
- * `TECHNOLOGIES` (`data/techStack.js`) and `skillIcons`
- * (`config/skillIcons.js`) directly, so it stays in sync with the grid with
- * no duplicated data.
+ * The technologies as a planetary system in 3D. The current category gathers
+ * on the main ring, and light travels between technologies that are used
+ * together. Highlighting one brings its related technologies to it.
  *
- * Highlighting a node pauses the whole orbit's rotation and draws connector
- * lines to its `related` nodes, using their actual rendered positions — so the
- * lines line up regardless of where rotation happened to stop.
+ * `orbit/orbitScene.js` draws it. The buttons inside are for the keyboard and
+ * for screen readers; they are also where the scene gets the icons. The data is
+ * the same as in `TechGrid` (`data/techStack.js`, `config/skillIcons.js`).
  *
  * @param {object} props
+ * @param {string | null} props.category the one to bring together, or null for all alike
  * @param {string | null} props.highlighted technology to highlight, owned by `Skills`
  * @param {(name: string | null) => void} props.onHover
  * @param {(name: string) => void} props.onOpen
  */
-export function TechOrbit({ highlighted, onHover, onOpen }) {
+export function TechOrbit({ category, highlighted, onHover, onOpen }) {
   const reduceMotion = usePrefersReducedMotion();
-  const [links, setLinks] = useState([]);
-
+  const canDrag = useMediaQuery("(hover: hover) and (pointer: fine)");
   const stageRef = useRef(null);
-  const nodeRefs = useRef({});
+  const backRef = useRef(null);
+  const frontRef = useRef(null);
+  const hubRef = useRef(null);
+  const buttons = useRef({});
+  const scene = useRef(null);
+  /** The one the pointer or the keyboard is on, here and not in the list. */
+  const heldHere = useRef(null);
+  const letGo = useRef(0);
+  const drag = useRef(null);
 
-  const rings = useMemo(
-    () => RINGS.map((ring, index) => ({ ...ring, nodes: ringNodes(ring, index) })),
-    []
+  // What the scene has to show, for when it is made anew.
+  const wanted = useRef({});
+  wanted.current = { category, highlighted };
+
+  useEffect(() => {
+    const stage = stageRef.current;
+    const made = createOrbitScene({
+      stage,
+      back: backRef.current,
+      front: frontRef.current,
+      hub: hubRef.current,
+      isStill: reduceMotion,
+      onReady: () => {
+        if (reduceMotion && scene.current === made) made.draw(0);
+      },
+      items: TECH_NAMES.map((name) => ({
+        name,
+        button: buttons.current[name],
+        category: TECHNOLOGIES[name].category,
+        level: TECHNOLOGIES[name].level,
+        related: TECHNOLOGIES[name].related ?? [],
+      })),
+    });
+    scene.current = made;
+    made.setCategory(wanted.current.category);
+    made.choose(wanted.current.highlighted);
+
+    const loop = createFrameLoop({ draw: made.draw, isLively: made.isLively });
+    const resizer = new ResizeObserver(() => {
+      made.resize(Math.min(window.devicePixelRatio || 1, 2));
+      if (reduceMotion) made.draw(0);
+    });
+    resizer.observe(stage);
+    const watcher = new IntersectionObserver(
+      ([entry]) => loop.setRunning(entry.isIntersecting && !reduceMotion),
+      { threshold: 0.15 }
+    );
+    watcher.observe(stage);
+    const unwatchTheme = watchTheme(stage, () => {
+      made.refreshTheme();
+      if (reduceMotion) made.draw(0);
+    });
+    return () => {
+      scene.current = null;
+      loop.setRunning(false);
+      resizer.disconnect();
+      watcher.disconnect();
+      unwatchTheme();
+    };
+  }, [reduceMotion]);
+
+  useEffect(() => {
+    scene.current?.setCategory(category);
+    if (reduceMotion) scene.current?.draw(0);
+  }, [category, reduceMotion]);
+
+  useEffect(() => {
+    scene.current?.choose(highlighted, heldHere.current === highlighted);
+    if (reduceMotion) scene.current?.draw(0);
+  }, [highlighted, reduceMotion]);
+
+  useEffect(() => () => clearTimeout(letGo.current), []);
+
+  const hold = useCallback(
+    (name) => {
+      clearTimeout(letGo.current);
+      letGo.current = 0;
+      if (name === heldHere.current && name === wanted.current.highlighted) return;
+      heldHere.current = name;
+      onHover(name);
+    },
+    [onHover]
   );
+  const technologyAt = (event) => {
+    const { left, top } = stageRef.current.getBoundingClientRect();
+    const spare = event.pointerType === "touch" ? SPARE.touch : SPARE.mouse;
+    return scene.current?.nodeAt(event.clientX - left, event.clientY - top, spare) ?? null;
+  };
+  /** Lets go a moment after the pointer has left, so it can reach a related one. */
+  const pointAt = (name) => {
+    if (name) hold(name);
+    else if (heldHere.current && !letGo.current) {
+      letGo.current = setTimeout(() => hold(null), LET_GO_MS);
+    }
+  };
 
-  const relatedSet = useMemo(() => {
-    if (!highlighted) return null;
-    return new Set(TECHNOLOGIES[highlighted]?.related ?? []);
-  }, [highlighted]);
-
-  useLayoutEffect(() => {
-    if (!highlighted) {
-      setLinks([]);
+  /* --- turning it by hand, with a mouse only: a finger scrolls the page --- */
+  const onPointerDown = (event) => {
+    if (!canDrag || event.pointerType !== "mouse" || event.button !== 0) return;
+    drag.current = { x: event.clientX, from: event.clientX, at: event.timeStamp, moved: false };
+  };
+  const onPointerMove = (event) => {
+    if (event.pointerType !== "mouse") return;
+    if (!drag.current?.moved) pointAt(technologyAt(event));
+    if (reduceMotion) return;
+    const { left, top, width } = stageRef.current.getBoundingClientRect();
+    scene.current?.lookAt([(event.clientX - left) / width - 0.5, (event.clientY - top) / width - 0.5]);
+    const held = drag.current;
+    if (!held) return;
+    if (!event.buttons) {
+      drag.current = null;
       return;
     }
+    if (!held.moved && Math.abs(event.clientX - held.from) > DRAG_PX) {
+      held.moved = true;
+      stageRef.current.setPointerCapture(event.pointerId);
+      hold(null);
+    }
+    if (held.moved) {
+      scene.current?.push((event.clientX - held.x) / width, (event.timeStamp - held.at) / 1000);
+    }
+    held.x = event.clientX;
+    held.at = event.timeStamp;
+  };
+  const onPointerLeave = () => {
+    scene.current?.lookAt(null);
+    // Leaving always lets go, whatever happened between two technologies.
+    hold(null);
+  };
 
-    const stage = stageRef.current;
-    const originEl = nodeRefs.current[highlighted];
-    if (!stage || !originEl) return;
-
-    const stageRect = stage.getBoundingClientRect();
-    const point = (el) => {
-      const rect = el.getBoundingClientRect();
-      return {
-        x: ((rect.left + rect.width / 2 - stageRect.left) / stageRect.width) * 100,
-        y: ((rect.top + rect.height / 2 - stageRect.top) / stageRect.height) * 100,
-      };
-    };
-
-    const origin = point(originEl);
-    const related = TECHNOLOGIES[highlighted]?.related ?? [];
-    const nextLinks = related
-      .map((name) => nodeRefs.current[name])
-      .filter(Boolean)
-      .map((el) => ({ origin, target: point(el) }));
-
-    setLinks(nextLinks);
-  }, [highlighted]);
-
-  let globalIndex = 0;
+  const count = category
+    ? TECH_NAMES.filter((name) => TECHNOLOGIES[name].category === category).length
+    : TECH_NAMES.length;
 
   return (
     <div className="techorbit">
       <div
-        className={cn("techorbit__stage", highlighted && "is-paused")}
         ref={stageRef}
-        /* Safety net: per-node onPointerLeave can miss a clean handoff (a fast
-           pointer exit past a node's small hit area, or the node shifting out
-           from under a stationary cursor when rotation resumes) and leave
-           the highlight stuck. Clearing here too guarantees it resets whenever the
-           pointer actually leaves the stage, regardless of what happened
-           between nodes. */
-        onPointerLeave={() => onHover(null)}
-      >
-        <div className="techorbit__hub" aria-hidden="true">
-          <span className="techorbit__hub-count">{Object.keys(TECHNOLOGIES).length}</span>
-          <span className="techorbit__hub-label">Technologies</span>
-        </div>
-
-        {rings.map((ring, ringIndex) => (
-          <div
-            key={ring.id}
-            className="techorbit__ring-track"
-            style={{ "--techorbit-radius": `${RADIUS_PERCENT[ringIndex]}` }}
-            aria-hidden="true"
-          />
-        ))}
-
-        {links.length > 0 && (
-          <svg className="techorbit__links" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-            {links.map((link, index) => (
-              <line
-                key={index}
-                x1={link.origin.x}
-                y1={link.origin.y}
-                x2={link.target.x}
-                y2={link.target.y}
-                vectorEffect="non-scaling-stroke"
-              />
-            ))}
-          </svg>
+        className={cn(
+          "techorbit__stage",
+          canDrag && !reduceMotion && "is-loose",
+          highlighted && heldHere.current && "is-pointing"
         )}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerLeave={onPointerLeave}
+        // The click that ends a turn must not open anything.
+        onClickCapture={(event) => {
+          if (drag.current?.moved) event.stopPropagation();
+          drag.current = null;
+        }}
+        onClick={(event) => {
+          const name = technologyAt(event.nativeEvent);
+          if (name) onOpen(name);
+        }}
+      >
+        <canvas ref={backRef} className="techorbit__space" aria-hidden="true" />
+        <div ref={hubRef} className="techorbit__hub" aria-hidden="true">
+          <span key={category ?? "all"} className="techorbit__hub-text">
+            <span className="techorbit__hub-count">{count}</span>
+            <span className="techorbit__hub-label">{category ?? "Technologies"}</span>
+          </span>
+        </div>
+        <canvas ref={frontRef} className="techorbit__space techorbit__space--front" aria-hidden="true" />
 
-        {rings.map((ring, ringIndex) => {
-          const duration = RING_DURATION_S[ringIndex] ?? RING_DURATION_S[RING_DURATION_S.length - 1];
-          const groupDirection = ringIndex % 2 === 0 ? "normal" : "reverse";
-          const iconDirection = groupDirection === "normal" ? "reverse" : "normal";
-
-          return (
-            <div
-              key={ring.id}
-              className={cn("techorbit__ring-group", !reduceMotion && "is-spinning")}
-              style={!reduceMotion ? { animationDuration: `${duration}s`, animationDirection: groupDirection } : undefined}
-            >
-              {ring.nodes.map((node) => {
-                const delayIndex = globalIndex++;
-                const entry = TECHNOLOGIES[node.name];
-                const Icon = skillIcons[node.name] ?? FallbackSkillIcon;
-                const isActive = highlighted === node.name;
-                const isRelated = !!relatedSet?.has(node.name);
-                const isDimmed = !!relatedSet && !isActive && !isRelated;
-
-                return (
-                  <motion.button
-                    key={node.name}
-                    ref={(el) => {
-                      nodeRefs.current[node.name] = el;
-                    }}
-                    type="button"
-                    custom={reduceMotion ? 0 : delayIndex * 0.015}
-                    variants={NODE_MOTION}
-                    initial={reduceMotion ? false : "hidden"}
-                    animate="visible"
-                    whileHover={reduceMotion ? undefined : { scale: 1.12 }}
-                    whileFocus={reduceMotion ? undefined : { scale: 1.12 }}
-                    whileTap={reduceMotion ? undefined : { scale: 0.95 }}
-                    className={cn(
-                      "techorbit__node",
-                      isActive && "is-hovered",
-                      isRelated && "is-related",
-                      isDimmed && "is-dimmed"
-                    )}
-                    /* x/y (not a CSS `transform` class) because framer-motion owns the whole
-                       `transform` property once it animates `scale` — a stylesheet
-                       `transform: translate(-50%, -50%)` gets silently overwritten
-                       otherwise, leaving every node off-center by half its own size. */
-                    style={{ left: `${node.left}cqi`, top: `${node.top}cqi`, x: "-50%", y: "-50%" }}
-                    /* Touch's pointerenter/leave firing is unreliable (often no
-                       leave event at all once the finger lifts), so touch skips
-                       the live-hover preview entirely and relies only on
-                       onClick opening the dialog below. Mouse keeps the normal
-                       hover preview. */
-                    onPointerEnter={(event) => {
-                      if (event.pointerType !== "touch") onHover(node.name);
-                    }}
-                    onPointerLeave={(event) => {
-                      if (event.pointerType !== "touch") onHover(null);
-                    }}
-                    /* Keyboard preview. Not onFocus: the dialog hands focus back
-                       to this node when it closes, and that must not count as
-                       hovering it again. */
-                    onKeyUp={(event) => {
-                      if (event.key === "Tab") onHover(node.name);
-                    }}
-                    onBlur={() => onHover(null)}
-                    onClick={() => onOpen(node.name)}
-                    aria-label={`${node.name} — ${entry.levelLabel} · ${entry.category}`}
-                  >
-                    <span
-                      className={cn("techorbit__node-icon", !reduceMotion && "is-spinning")}
-                      style={!reduceMotion ? { animationDuration: `${duration}s`, animationDirection: iconDirection } : undefined}
-                      aria-hidden="true"
-                    >
-                      <Icon />
-                    </span>
-                    <span className="techorbit__node-label sr-only">{node.name}</span>
-                  </motion.button>
-                );
-              })}
-            </div>
-          );
-        })}
+        <div className="techorbit__keys">
+          {TECH_NAMES.map((name) => {
+            const { levelLabel, category: group } = TECHNOLOGIES[name];
+            const Icon = skillIcons[name] ?? FallbackSkillIcon;
+            return (
+              <button
+                key={name}
+                ref={(element) => {
+                  buttons.current[name] = element;
+                }}
+                type="button"
+                // Not onFocus: the dialog hands focus back to this when it
+                // closes, and that must not count as pointing at it again.
+                onKeyUp={(event) => {
+                  if (event.key === "Tab") hold(name);
+                }}
+                onBlur={() => hold(null)}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onOpen(name);
+                }}
+                aria-label={`${name} — ${levelLabel} · ${group}`}
+              >
+                <Icon aria-hidden="true" />
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      {/*
-        Deliberately not `AnimatePresence` — an exit animation that stalls
-        (rapid hovers across 27 nodes, a backgrounded tab) leaves the old
-        caption mounted and blocks the new one, so the text goes stale while
-        the rest of the orbit updates. A keyed plain node + CSS animation
-        always settles on the current technology.
-      */}
       <div className="techorbit__caption" aria-live="polite">
         {highlighted ? (
           <p key={highlighted} className="techorbit__caption-text">
@@ -246,7 +235,9 @@ export function TechOrbit({ highlighted, onHover, onOpen }) {
           </p>
         ) : (
           <p className="techorbit__caption-hint">
-            Select a technology to see how it connects.
+            {canDrag
+              ? "Point at a technology to see what it connects to, or drag to turn it."
+              : "Select a technology to see how I've used it."}
           </p>
         )}
       </div>

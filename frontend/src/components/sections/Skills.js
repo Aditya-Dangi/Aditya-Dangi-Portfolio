@@ -1,5 +1,7 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useRef, useState } from "react";
 import { FiSearch } from "react-icons/fi";
+import { CATEGORIES } from "../../data/techStack";
+import { useCurrentCategory } from "../../hooks/useCurrentCategory";
 import { Dialog } from "../ui";
 import { Section } from "./Section";
 import { StackMarquee } from "./StackMarquee";
@@ -20,6 +22,8 @@ export function Skills() {
   const [query, setQuery] = useState("");
   const [hovered, setHovered] = useState(null);
   const [openName, setOpenName] = useState(null);
+  const ref = useRef(null);
+  const category = useCurrentCategory(ref, CATEGORIES);
   const closeDialog = useCallback(() => setOpenName(null), []);
 
   // A live hover wins; otherwise whatever the dialog is showing.
@@ -37,9 +41,9 @@ export function Skills() {
         title="Skills"
         description="Hover a technology to see what it connects to, or open it to see how I've used it."
       >
-        <div className="skills">
+        <div ref={ref} className="skills">
           <div className="skills__orbit">
-            <TechOrbit {...highlight} />
+            <TechOrbit category={category} {...highlight} />
           </div>
           <div className="skills__list">
             <label className="techsearch">

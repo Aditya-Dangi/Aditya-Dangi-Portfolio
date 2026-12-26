@@ -27,6 +27,7 @@ const KEEP_WITHIN = "450% 0px";
  *     warmUp()                        optional, resolves once it can draw smoothly
  *     resize(w, h, ratio, stacked)
  *     draw(progress, dt, time, pointer)   pointer is [x, y] on the stage, or null
+ *     isMoving()                      optional, true while something moves by itself
  *     refreshTheme()
  *     dispose()
  *
@@ -164,7 +165,8 @@ export function ScrollStory({
       };
       const loop = createFrameLoop({
         draw,
-        isLively: (now) => progress !== wanted || now < livelyUntil,
+        isLively: (now) =>
+          progress !== wanted || now < livelyUntil || Boolean(scene.isMoving?.()),
         onStrain: () => {
           easeSharpness();
           refit();

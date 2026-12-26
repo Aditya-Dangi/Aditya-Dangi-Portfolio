@@ -718,11 +718,29 @@
   aspect-ratio: 1 / 1;
   margin: 0 auto;
   container-type: inline-size;
-  /* The rotating ring wrappers are full-size squares; once rotated their
-     bounding box is ~1.41x the stage and spills past the viewport, adding a
-     stray horizontal scrollbar. Nodes sit at <=46.4% radius, leaving enough
-     margin (relative to their own max size below) to clear this edge. */
-  overflow: hidden;
+  isolation: isolate;
+  user-select: none;
+}
+
+.techorbit__stage.is-loose {
+  cursor: grab;
+}
+
+.techorbit__stage.is-loose:active {
+  cursor: grabbing;
+}
+
+.techorbit__stage.is-pointing {
+  cursor: pointer;
+}
+
+/* orbitScene.js draws here: one part behind the middle, one in front of it. */
+.techorbit__space {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 
 .techorbit__hub {
@@ -730,158 +748,55 @@
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  /* The floor keeps the label legible on phones and still clears ring 1. */
-  width: max(14.5cqi, 3.25rem);
-  height: max(14.5cqi, 3.25rem);
-  border-radius: 999px;
-  background: var(--surface-2);
-  border: 1px solid var(--border-subtle);
-  box-shadow: var(--shadow-md);
+  display: grid;
+  place-items: center;
+  width: max(19cqi, 4.75rem);
+  height: max(19cqi, 4.75rem);
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 24%, var(--surface-3), var(--surface-1) 72%);
+  box-shadow: 0 0 9cqi var(--accent-soft), var(--shadow-md);
   pointer-events: none;
 }
 
+/* A new category turns in from below. */
+.techorbit__hub-text {
+  display: grid;
+  justify-items: center;
+  animation: techorbit-hub-in 520ms var(--ease-out);
+}
+
+@keyframes techorbit-hub-in {
+  from {
+    opacity: 0;
+    transform: translateY(70%);
+  }
+}
+
 .techorbit__hub-count {
-  /* No --text-2xl token exists (never did) — this was rendering at an
-     undefined/inherited size. Made responsive at the same time since a
-     fixed size wouldn't fit the now-much-smaller mobile hub anyway. */
-  font-size: clamp(0.95rem, 5cqi, 2.25rem);
-  font-weight: 700;
   color: var(--text-primary);
+  font-size: clamp(1.25rem, 6.4cqi, 3rem);
+  font-weight: 700;
   line-height: 1;
 }
 
 .techorbit__hub-label {
   margin-top: var(--space-1);
-  font-size: clamp(0.55rem, 1.9cqi, 0.9375rem);
-  color: var(--text-tertiary);
+  color: var(--text-secondary);
+  font-size: clamp(0.625rem, 2cqi, 0.9375rem);
 }
 
-.techorbit__ring-track {
+/* For the keyboard and screen readers: the icons are drawn, and the scene
+   shows which one has the focus. In the middle, so focus scrolls to the orbit. */
+.techorbit__keys {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: calc(var(--techorbit-radius) * 2cqi);
-  height: calc(var(--techorbit-radius) * 2cqi);
-  transform: translate(-50%, -50%);
-  border: 1px dashed var(--border-subtle);
-  border-radius: 999px;
-  pointer-events: none;
-}
-
-.techorbit__links {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  overflow: visible;
-}
-
-.techorbit__links line {
-  stroke: var(--accent);
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  opacity: 0.55;
-}
-
-.techorbit__ring-group {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.techorbit__ring-group.is-spinning {
-  animation-name: techorbit-spin;
-  animation-timing-function: linear;
-  animation-iteration-count: infinite;
-}
-
-/* Held still only while a technology is highlighted, so its connectors stay
-   on their nodes. Moving over the empty rings does not stop it. */
-.techorbit__stage.is-paused .is-spinning {
-  animation-play-state: paused;
-}
-
-@keyframes techorbit-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.techorbit__node {
-  position: absolute;
-  /* Centering is done via framer-motion's `x`/`y` (see TechOrbit.js), not a
-     CSS transform here — framer overwrites the whole `transform` property
-     once it animates `scale`, so a translate declared here would be
-     silently dropped as soon as the node's entrance/hover animation runs. */
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  /* Scales with the stage (cqi) instead of a fixed size, so the node stays
-     proportionate to the ring gaps in `RADIUS_PERCENT` at every width
-     instead of overlapping/clipping once the stage shrinks below the one
-     size this was tuned for. The floor is deliberately low (not the usual
-     ~1.5rem "still legible" minimum) — it only exists to stop nodes
-     shrinking to nothing on the narrowest phones the orbit now renders on;
-     above ~290px of stage width it never engages, 5.2cqi does. */
-  width: clamp(0.95rem, 5.2cqi, 2.75rem);
-  height: clamp(0.95rem, 5.2cqi, 2.75rem);
-  border-radius: 999px;
-  background: var(--surface-2);
-  border: 1px solid var(--border-subtle);
-  color: var(--text-secondary);
-  cursor: pointer;
-  pointer-events: auto;
-  transition: color var(--duration-fast) var(--ease-out),
-    border-color var(--duration-fast) var(--ease-out),
-    box-shadow var(--duration-fast) var(--ease-out),
-    opacity var(--duration-fast) var(--ease-out);
-}
-
-/* Fingers get a larger target than the drawn circle. */
-@media (pointer: coarse) {
-  .techorbit__node::after {
-    position: absolute;
-    inset: -0.9cqi;
-    border-radius: inherit;
-    content: "";
-  }
-}
-
-.techorbit__node-icon {
-  display: flex;
-  /* Scales with the node itself (same ratio as its max size: 1.1rem is 44%
-     of the node's 2.5rem cap) so the icon never outgrows a shrunk node. */
-  font-size: clamp(0.5rem, 2.6cqi, 1.35rem);
-}
-
-.techorbit__node-icon.is-spinning {
-  animation-name: techorbit-spin;
-  animation-timing-function: linear;
-  animation-iteration-count: infinite;
-}
-
-.techorbit__node:hover,
-.techorbit__node:focus-visible,
-.techorbit__node.is-hovered {
-  color: var(--accent);
-  border-color: var(--accent);
-  box-shadow: 0 0 0 4px var(--accent-soft), var(--shadow-md);
-  z-index: 2;
-}
-
-.techorbit__node.is-related {
-  color: var(--accent);
-  border-color: var(--accent);
-  z-index: 1;
-}
-
-.techorbit__node.is-dimmed {
-  opacity: 0.35;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 .techorbit__caption {
@@ -923,10 +838,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .techorbit__node {
-    transition: none;
-  }
-
+  .techorbit__hub-text,
   .techorbit__caption-text {
     animation: none;
   }

@@ -33,7 +33,7 @@
 
 .docamend__stage {
   position: sticky;
-  top: 0;
+  top: var(--view-shift, 0px);
   height: 100vh;
   height: 100svh;
   overflow: hidden;

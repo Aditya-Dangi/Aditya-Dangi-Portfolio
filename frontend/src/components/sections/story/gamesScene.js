@@ -34,10 +34,14 @@ import { createTiles } from "./tiles";
 const COUNT = 100;
 /** When the tiles move from one game to the next. */
 const CHANGES = [
-  [0.19, 0.29],
-  [0.45, 0.55],
-  [0.69, 0.79],
+  [0.16, 0.25],
+  [0.385, 0.475],
+  [0.6, 0.7],
 ];
+/** When the ladders, snakes and players come up through the board. */
+const ARRIVE = [0.685, 0.735];
+/** The fastest the player goes, in points of the way per second. */
+const TOP_PACE = 420;
 /** How the board leans in each game. */
 const TILTS = [
   [-0.5, -0.42, 0.06],
@@ -51,8 +55,8 @@ const MOVES = [4, 1, 0, 8, 3, 5, 6];
 const WINNERS = [0, 3, 6];
 const moveOf = Array.from({ length: 9 }, (_, box) => MOVES.indexOf(box));
 /** When a move is made; the first three are already there. */
-const moveAt = (move) => (move - 2) * 0.024;
-const WON = 0.12;
+const moveAt = (move) => (move - 2) * 0.02;
+const WON = 0.1;
 
 /* ---- Sudoku ---- */
 const SOLUTION = "534678912672195348198342567859761423426853791713924856961537284287419635345286179";
@@ -60,7 +64,7 @@ const GIVEN = "53..7....6..195....98....6.8...6...34..8.3..17...2...6.6....28...
 const blanks = [...GIVEN].flatMap((digit, i) => (digit === "." ? [i] : []));
 /** When each empty square is filled in, in a mixed order. */
 const filledAt = new Map(
-  shuffle(blanks, createRandom(12)).map((i, k) => [i, 0.305 + (k / blanks.length) * 0.125])
+  shuffle(blanks, createRandom(12)).map((i, k) => [i, 0.26 + (k / blanks.length) * 0.11])
 );
 
 /* ---- Memory: 12 pairs ---- */
@@ -72,7 +76,7 @@ const deck = shuffle(
 /** The pairs found while scrolling. */
 const found = new Map(
   [3, 8, 0, 5].flatMap((symbol, k) =>
-    deck.flatMap((s, card) => (s === symbol ? [[card, 0.565 + k * 0.028]] : []))
+    deck.flatMap((s, card) => (s === symbol ? [[card, 0.49 + k * 0.024]] : []))
   )
 );
 
@@ -80,18 +84,10 @@ const found = new Map(
 const LADDERS = { 4: 14, 9: 31, 21: 42, 28: 84, 51: 67, 72: 91, 80: 99 };
 const SNAKES = { 17: 7, 54: 34, 62: 19, 64: 60, 87: 24, 93: 73, 95: 75, 98: 79 };
 const ROLLS = [3, 6, 1, 6, 3, 5, 6, 3];
-/** Every hop and climb of one lucky game, from 1 to 100. */
-const journey = (() => {
-  const legs = [];
-  let square = 1;
-  ROLLS.forEach((roll) => {
-    for (let i = 0; i < roll; i += 1) legs.push([square, (square += 1), 1]);
-    if (LADDERS[square]) legs.push([square, (square = LADDERS[square]), 4]);
-  });
-  return legs;
-})();
-const journeyLength = journey.reduce((sum, [, , length]) => sum + length, 0);
-
+/** Where the other player stands. */
+const RIVAL = 45;
+/** The part of the scrolling in which the game is played. */
+const PLAYED = [0.725, 0.975];
 /** Middle of a square on a board that is 1 wide, counted from the bottom left. */
 const squareAt = (number) => {
   const row = Math.floor((number - 1) / 10);
@@ -99,6 +95,49 @@ const squareAt = (number) => {
   const column = row % 2 ? 9 - along : along;
   return [(column + 0.5) / 10 - 0.5, (row + 0.5) / 10 - 0.5];
 };
+
+/**
+ * One lucky game from 1 to 100, as evenly spaced points for the player to glide
+ * along: up over the board for each roll, and down on the square it ends on.
+ */
+const WAY = (() => {
+  const EACH = 24;
+  const points = [];
+  const goTo = (from, to, count, height) => {
+    const [ax, ay] = squareAt(from);
+    const [bx, by] = squareAt(to);
+    for (let i = 0; i < count; i += 1) {
+      points.push([mix(ax, bx, i / count), mix(ay, by, i / count), height(i / count)]);
+    }
+  };
+  /** Up, along and down again. */
+  const arc = (t) => Math.min(1, Math.sin(t * Math.PI) * 1.5);
+  let square = 1;
+  ROLLS.forEach((roll) => {
+    const start = square;
+    for (let i = 0; i < roll; i += 1) {
+      goTo(start + i, start + i + 1, EACH, (t) => arc((i + t) / roll) * 0.05);
+    }
+    square += roll;
+    const top = LADDERS[square];
+    if (!top) return;
+    const [ax, ay] = squareAt(square);
+    const [bx, by] = squareAt(top);
+    const length = Math.hypot(bx - ax, by - ay) * 10;
+    goTo(square, top, Math.round(length * EACH * 0.8), (t) => arc(t) * 0.045);
+    square = top;
+  });
+  points.push([...squareAt(square), 0]);
+
+  // Averaged with their neighbours twice, which rounds every corner off.
+  const soften = (list) =>
+    list.map((_, i) => {
+      const reach = Math.min(9, i, list.length - 1 - i);
+      const near = list.slice(i - reach, i + reach + 1);
+      return [0, 1, 2].map((axis) => near.reduce((sum, at) => sum + at[axis], 0) / near.length);
+    });
+  return soften(soften(points));
+})();
 
 /* ---- what is printed on the tiles ---- */
 const SHEET = { columns: 16, rows: 12, cell: 144 };
@@ -203,7 +242,7 @@ function paintSheet(x, cell) {
 const up = new Vector3(0, 1, 0);
 const rod = (from, to, radius) => {
   const way = to.clone().sub(from);
-  const geometry = new CylinderGeometry(radius, radius, way.length(), 10);
+  const geometry = new CylinderGeometry(radius, radius, way.length(), 14);
   geometry.applyQuaternion(new Quaternion().setFromUnitVectors(up, way.clone().normalize()));
   return geometry.translate(...from.clone().add(to).multiplyScalar(0.5));
 };
@@ -245,8 +284,8 @@ function createSnake(head, tail) {
       new CubicBezierCurve3(a, a.clone().add(third).add(swing), b.clone().sub(third).add(swing), b)
     );
   }
-  const segments = bends * 18;
-  const sides = 10;
+  const segments = bends * 28;
+  const sides = 16;
   const body = new TubeGeometry(path, segments, 0.0125, sides);
   const { position } = body.attributes;
   const centre = new Vector3();
@@ -262,7 +301,7 @@ function createSnake(head, tail) {
   }
   const forward = from.clone().sub(path.getPointAt(0.03)).setLength(1);
   const turn = new Quaternion().setFromUnitVectors(up, forward);
-  const skull = new SphereGeometry(0.018, 16, 12).scale(0.95, 1.35, 0.8).applyQuaternion(turn);
+  const skull = new SphereGeometry(0.018, 28, 20).scale(0.95, 1.35, 0.8).applyQuaternion(turn);
   skull.translate(...from.clone().addScaledVector(forward, 0.008));
   const across = new Vector3(-forward.y, forward.x, 0);
   const eyes = [-1, 1].map((s) =>
@@ -295,7 +334,7 @@ const pawnShape = () =>
       [0.007, 0.0885],
       [0, 0.0895],
     ].map((point) => new Vector2(...point)),
-    28
+    48
   ).rotateX(Math.PI / 2);
 
 /** Half a turn whose second half shows the front again, changed unseen. */
@@ -326,7 +365,7 @@ export function createGamesScene(canvas) {
   const eyes = new Mesh(mergeGeometries(nest.map((snake) => snake.eyes)), new MeshBasicMaterial());
   const pawn = new Mesh(pawnShape(), plastic());
   const rival = new Mesh(pawn.geometry, plastic());
-  rival.position.set(...squareAt(45), 0.01);
+  rival.position.set(...squareAt(RIVAL), 0.01);
   table.add(ladders, snakes, eyes, pawn, rival);
   root.add(table);
 
@@ -377,7 +416,11 @@ export function createGamesScene(canvas) {
   const opened = new Float32Array(CARDS);
   const lift = new Float32Array(COUNT);
   let hovered = -1;
-  let step = 1;
+  /** How far the player is along the way, and how fast. */
+  let walked = null;
+  let pace = 0;
+  /** How much each square is lit by the player. */
+  const glow = new Float32Array(COUNT);
 
   /* Each fills `out` with where a tile is in that game and what it shows. */
   const place = [
@@ -483,10 +526,14 @@ export function createGamesScene(canvas) {
       const isDark = (Math.floor(i / 10) + (i % 10)) % 2 === 1;
       if (isDark) out.color.copy(colors.soft);
       out.ink.copy(colors.faint);
-      if (i + 1 === step && p > CHANGES[2][1]) {
-        out.color.copy(colors.accent);
-        out.ink.copy(colors.onAccent);
-      }
+      const isOut = ramp(p, ...ARRIVE);
+      if (!isOut) return;
+      out.color.lerp(colors.accent, glow[i] * isOut);
+      out.ink.lerp(colors.onAccent, glow[i] * isOut);
+      // A number would stick out from under a player.
+      const covered = (i + 1 === RIVAL ? 1 : nearness(x, y)) * isOut;
+      out.ink.lerp(out.color, clamp(covered * 2.2));
+      if (covered > 0.6) out.glyph = BLANK;
     },
   ];
 
@@ -523,22 +570,33 @@ export function createGamesScene(canvas) {
     return -1;
   };
 
-  /** Moves the player along; returns the square they are on. */
-  const travel = (p) => {
-    let left = clamp((p - 0.82) / 0.155) * journeyLength;
-    let [from, to, length] = journey[0];
-    for (const leg of journey) {
-      [from, to, length] = leg;
-      if (left <= length) break;
-      left -= length;
+  /** 1 where the player is, 0 a square away. */
+  const nearness = (x, y) =>
+    ramp(1 - Math.hypot(pawn.position.x - x, pawn.position.y - y) / 0.095, 0, 0.85);
+
+  /**
+   * Moves the player towards where the scrolling has got to. They speed up and
+   * slow down like something with weight, so uneven scrolling does not show.
+   */
+  const travel = (p, dt) => {
+    const last = WAY.length - 1;
+    const goal = clamp((p - PLAYED[0]) / (PLAYED[1] - PLAYED[0])) * last;
+    if (walked === null) walked = goal;
+    pace = clamp(pace + ((goal - walked) * 16 - pace * 8) * dt, -TOP_PACE, TOP_PACE);
+    walked = clamp(walked + pace * dt, 0, last);
+    if (Math.abs(goal - walked) < 0.05 && Math.abs(pace) < 0.5) {
+      walked = goal;
+      pace = 0;
     }
-    const t = clamp(left / length);
-    const [ax, ay] = squareAt(from);
-    const [bx, by] = squareAt(to);
-    const isClimb = length > 1;
-    const height = isClimb ? Math.min(1, Math.sin(t * Math.PI) * 3) * 0.034 : Math.sin(t * Math.PI) * 0.045;
-    pawn.position.set(mix(ax, bx, t), mix(ay, by, t), 0.01 + height);
-    return t < 0.5 ? from : to;
+    const at = Math.min(Math.floor(walked), last - 1);
+    const [a, b] = [WAY[at], WAY[at + 1]];
+    const t = walked - at;
+    pawn.position.set(mix(a[0], b[0], t), mix(a[1], b[1], t), 0.01 + mix(a[2], b[2], t));
+    for (let i = 0; i < COUNT; i += 1) {
+      const near = nearness(...squareAt(i + 1));
+      // Quick to light up, slow to go out: a soft trail.
+      glow[i] += (near - glow[i]) * (dt ? 1 - Math.exp(-dt * (near > glow[i] ? 22 : 5)) : 1);
+    }
   };
 
   return {
@@ -555,6 +613,7 @@ export function createGamesScene(canvas) {
       const each = Math.min((width * 0.94) / columns, (height * 0.94) / rows);
       cards = { columns, size: each * 0.86, pitch: [each, each] };
     },
+    isMoving: () => pace !== 0 && table.visible,
     refreshTheme,
     draw(p, dt, time, pointer) {
       const follow = Math.min(1, dt * 4);
@@ -579,7 +638,7 @@ export function createGamesScene(canvas) {
         const change = Math.min(Math.abs((isOpen ? 1 : 0) - value), dt * 3.4);
         opened[card] += isOpen ? change : -change;
       });
-      step = travel(p);
+      travel(p, dt);
 
       const { tile } = tiles;
       for (let i = 0; i < COUNT; i += 1) {
@@ -610,7 +669,7 @@ export function createGamesScene(canvas) {
       }
       tiles.commit();
 
-      const ready = ramp(p, 0.775, 0.825);
+      const ready = ramp(p, ...ARRIVE);
       table.visible = ready > 0;
       table.scale.setScalar(board);
       // The ladders and snakes come up through the board.

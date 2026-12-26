@@ -9,7 +9,7 @@ const steps = [
     text: "One of seven games, all rebuilt in Angular. Keep scrolling and its board becomes the next one.",
   },
   {
-    at: 0.24,
+    at: 0.205,
     title: "Sudoku",
     text: (
       <>
@@ -19,7 +19,7 @@ const steps = [
     ),
   },
   {
-    at: 0.5,
+    at: 0.43,
     title: "Memory Matcher",
     text: (
       <>
@@ -29,7 +29,7 @@ const steps = [
     ),
   },
   {
-    at: 0.74,
+    at: 0.65,
     title: "Snake & Ladder",
     text: "The ladders and snakes stand on the same squares as in the game.",
   },

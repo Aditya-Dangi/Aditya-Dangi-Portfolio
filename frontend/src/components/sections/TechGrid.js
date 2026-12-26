@@ -128,6 +128,7 @@ export function TechGrid({ query = "", highlighted, onHover, onOpen }) {
               exit={{ opacity: 0 }}
               transition={reduceMotion ? REDUCED_MOTION_TRANSITION : undefined}
               className="techgrid__category"
+              data-category={category}
               aria-label={`${category} technologies`}
             >
               <div className="techgrid__category-heading">

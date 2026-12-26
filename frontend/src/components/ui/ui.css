@@ -483,7 +483,7 @@
    ---------------------------------------------------------------------- */
 .overlay {
   position: fixed;
-  inset: 0;
+  inset: var(--view-shift, 0px) 0 calc(-1 * var(--view-shift, 0px));
   z-index: var(--z-dialog);
   display: grid;
   place-items: center;
@@ -679,7 +679,7 @@
 .toast-viewport {
   position: fixed;
   right: var(--space-4);
-  bottom: var(--space-4);
+  bottom: calc(var(--space-4) - var(--view-shift, 0px));
   z-index: var(--z-toast);
   display: flex;
   flex-direction: column;

@@ -1,9 +1,10 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "../../../lib/cn";
 import { createFrameLoop } from "../../../lib/frameLoop";
 import { easeSharpness, pixelRatioFor, restoreSharpness } from "../../../lib/sharpness";
 import { watchTheme } from "../../../lib/theme";
 import { useMediaQuery, usePrefersReducedMotion } from "../../../hooks/useMediaQuery";
+import { mix } from "./motion";
 import "./story.css";
 
 /** Words above the picture instead of beside it. The same query is in story.css. */
@@ -12,6 +13,8 @@ const STACKED = "(max-width: 759px), (max-aspect-ratio: 1/1)";
 const FOLLOW = 7;
 /** Scrolling has stopped once it has been still for this long. */
 const STILL_MS = 300;
+/** How long the closing words stay, in screens. The same number is in story.css. */
+const CLOSING_SCREENS = 1.1;
 /**
  * Pictures are loaded within the first distance and taken down again beyond
  * the second, so only the few around the visitor use memory.
@@ -41,6 +44,11 @@ const KEEP_WITHIN = "450% 0px";
  * @param {() => Promise<Function>} props.load must keep its identity between renders
  * @param {"h2" | "h3" | "h4"} [props.heading]
  * @param {boolean} [props.isShort] less scrolling from start to end
+ * @param {string} [props.meta] a few words after the first kicker
+ * @param {React.ReactNode} [props.lead] below the text of the first step
+ * @param {React.ReactNode} [props.closing] a last step, once the picture has finished
+ * @param {boolean} [props.isUnder] the scene after this one slides over it
+ * @param {boolean} [props.isOver] this one slides over the scene before it
  */
 export function ScrollStory({
   label,
@@ -49,6 +57,11 @@ export function ScrollStory({
   heading: Heading = "h3",
   stillPicture = false,
   isShort = false,
+  meta,
+  lead,
+  closing,
+  isUnder = false,
+  isOver = false,
   children,
 }) {
   const ref = useRef(null);
@@ -61,6 +74,16 @@ export function ScrollStory({
   const canHover = useMediaQuery("(hover: hover) and (pointer: fine)");
   const isStill = reduceMotion || failed;
   const hasPicture = !isStill || (stillPicture && !failed);
+  const hasClosing = Boolean(closing);
+  /** Where each part begins, in pixels scrolled past the top. */
+  const measure = useCallback(() => {
+    const { top, height } = ref.current.getBoundingClientRect();
+    const screen = window.innerHeight;
+    const covered = isUnder ? stageRef.current.clientHeight : 0;
+    const end = height - screen - covered;
+    const run = end - (hasClosing ? CLOSING_SCREENS * screen : 0);
+    return { passed: -top, run, end, screen };
+  }, [isUnder, hasClosing]);
 
   // The drawing code is only worth loading once the visitor is on their way.
   // Getting it ready can hold up the page for a moment, so that happens while
@@ -105,7 +128,6 @@ export function ScrollStory({
 
   useEffect(() => {
     if (!near || !hasPicture) return undefined;
-    const host = ref.current;
     const stage = stageRef.current;
     // A canvas keeps the state of its last scene, so each scene gets its own.
     const canvas = document.createElement("canvas");
@@ -140,17 +162,24 @@ export function ScrollStory({
       let stageTop = 0;
       let mouse = null;
       let livelyUntil = 0;
+      let isClosing = false;
+      let isCovered = false;
+      let isVisible = false;
 
       const draw = (dt) => {
         time += dt * 1000;
         progress += (wanted - progress) * (1 - Math.exp(-dt * FOLLOW));
         if (Math.abs(wanted - progress) < 1e-4) progress = wanted;
-        const current = Math.max(0, steps.filter(({ at }) => progress >= at).length - 1);
+        const current = isClosing
+          ? steps.length
+          : Math.max(0, steps.filter(({ at }) => progress >= at).length - 1);
         if (current !== shown) {
           shown = current;
           setStep(current);
         }
         scene.draw(progress, dt, time, mouse && [mouse[0], mouse[1] - stageTop]);
+        // The next scene is sliding over it: no need to keep drawing this one.
+        if (isCovered && progress === wanted) loop.setRunning(false);
       };
       const fit = () => {
         const w = stage.clientWidth;
@@ -178,9 +207,12 @@ export function ScrollStory({
       });
 
       const onScroll = () => {
-        const { top, height } = host.getBoundingClientRect();
+        const { passed, run, end, screen } = measure();
         stageTop = stage.getBoundingClientRect().top;
-        wanted = isStill ? 0 : Math.min(1, Math.max(0, -top / (height - window.innerHeight)));
+        wanted = isStill ? 0 : Math.min(1, Math.max(0, passed / run));
+        isClosing = hasClosing && !isStill && passed > run + 0.12 * screen;
+        isCovered = isUnder && passed > end + 0.1 * screen;
+        if (!isCovered) loop.setRunning(isVisible && !isStill);
       };
       onScroll();
       progress = wanted;
@@ -189,9 +221,10 @@ export function ScrollStory({
         fit();
       });
       resizer.observe(stage);
-      const watcher = new IntersectionObserver(([entry]) =>
-        loop.setRunning(entry.isIntersecting && !isStill)
-      );
+      const watcher = new IntersectionObserver(([entry]) => {
+        isVisible = entry.isIntersecting;
+        loop.setRunning(isVisible && !isStill && !isCovered);
+      });
       watcher.observe(stage);
       const unwatchTheme = watchTheme(stage, () => {
         scene.refreshTheme();
@@ -229,14 +262,30 @@ export function ScrollStory({
       cancelled = true;
       cleanup();
     };
-  }, [near, hasPicture, isStill, canHover, load, steps]);
+  }, [near, hasPicture, isStill, canHover, load, steps, measure, hasClosing, isUnder]);
+
+  /** Keyboard focus in words that are not showing brings the page to them. */
+  const onFocusIn = (index) => {
+    if (isStill || step === index) return;
+    const { passed, run, end } = measure();
+    const to = index === steps.length ? mix(run, end, 0.5) : (steps[index].at + 0.02) * run;
+    window.scrollTo({ top: window.scrollY - passed + to, behavior: "smooth" });
+  };
 
   const visibleSteps = isStill && hasPicture ? steps.slice(0, 1) : steps;
 
   return (
     <div
       ref={ref}
-      className={cn("story", isShort && "story--short", isStill && (hasPicture ? "story--picture" : "story--still"))}
+      className={cn(
+        "story",
+        isShort && "story--short",
+        hasClosing && "story--closing",
+        isUnder && "story--under",
+        isOver && "story--over",
+        isStill && (hasPicture ? "story--picture" : "story--still"),
+        hasClosing && !isStill && step === steps.length && "is-closing"
+      )}
       role="group"
       aria-label={label}
     >
@@ -244,12 +293,37 @@ export function ScrollStory({
         {hasPicture && <div ref={canvasRef} className="story__canvas" aria-hidden="true" />}
         <div className="story__steps">
           {visibleSteps.map(({ title, text, kicker }, index) => (
-            <div key={title} className={cn("story__step", (isStill || step === index) && "is-on")}>
-              {kicker && <p className="story__kicker">{kicker}</p>}
+            <div
+              key={title}
+              className={cn(
+                "story__step",
+                index === 0 && lead && "story__step--lead",
+                (isStill || step === index) && "is-on"
+              )}
+              onFocus={() => onFocusIn(index)}
+            >
+              {kicker && (
+                <p className="story__kicker">
+                  {kicker}
+                  {index === 0 && meta && <span className="story__meta">{meta}</span>}
+                </p>
+              )}
               <Heading className="story__title">{title}</Heading>
               <p className="story__text">{text}</p>
+              {index === 0 && lead}
             </div>
           ))}
+          {hasClosing && (
+            <div
+              className={cn(
+                "story__step story__step--closing",
+                (isStill || step === steps.length) && "is-on"
+              )}
+              onFocus={() => onFocusIn(steps.length)}
+            >
+              {closing}
+            </div>
+          )}
         </div>
         {!isStill && children}
       </div>

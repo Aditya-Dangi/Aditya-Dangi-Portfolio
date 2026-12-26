@@ -39,9 +39,10 @@ const reasons = [
 const load = () => import("./story/cardsScene").then((module) => module.createCardsScene);
 
 /** The fraud detection project, shown as cards going through a scanner. */
-export function FraudStory() {
+export function FraudStory(project) {
   return (
     <ScrollStory
+      {...project}
       label="How the fraud detection project works"
       heading="h4"
       steps={steps}

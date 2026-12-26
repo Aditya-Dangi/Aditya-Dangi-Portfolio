@@ -4,12 +4,33 @@
    canvases read the same ones.
    ========================================================================= */
 .story {
+  --run: 520vh;
+  --closing: 0vh;
+  --covered: 0vh;
   position: relative;
-  height: 520vh;
+  height: calc(var(--run) + var(--closing) + var(--covered));
 }
 
 .story--short {
-  height: 420vh;
+  --run: 420vh;
+}
+
+/* Room for the closing words; the same number is in ScrollStory.js. */
+.story--closing {
+  --closing: 110vh;
+}
+
+/* It stays put for one more screen, while the next scene slides over it. */
+.story--under {
+  --covered: 100vh;
+  --covered: 100svh;
+  margin-bottom: calc(-1 * var(--covered));
+}
+
+.story--over .story__stage {
+  border-top: 1px solid var(--border-strong);
+  border-radius: var(--radius-2xl) var(--radius-2xl) 0 0;
+  background-color: var(--bg-canvas);
 }
 
 .story__stage {
@@ -63,6 +84,16 @@
   margin-bottom: var(--space-3);
   color: var(--accent);
   font-weight: var(--weight-semibold);
+}
+
+.story__meta {
+  margin-left: 0.75em;
+  color: var(--text-tertiary);
+  font-weight: var(--weight-normal);
+}
+
+.story__step.is-on :is(a, button) {
+  pointer-events: auto;
 }
 
 .story__title {
@@ -209,6 +240,114 @@
   }
 }
 
+/* --- the closing step of a project --- */
+.project__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-6);
+}
+
+.project__facts {
+  display: grid;
+  gap: var(--space-4);
+  margin: var(--space-6) 0 0;
+}
+
+.project__facts > div {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
+.project__facts dt {
+  font-weight: var(--weight-semibold);
+}
+
+.project__facts dd {
+  margin: 2px 0 0;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.project__stack {
+  margin-top: var(--space-5);
+  color: var(--text-tertiary);
+  font-size: var(--text-sm);
+}
+
+.story__step--closing .repo-stats {
+  margin-top: var(--space-4);
+}
+
+/* Short laptop screens. */
+@media (min-width: 760px) and (max-height: 740px) {
+  .story__step--closing .project__facts {
+    gap: var(--space-3);
+    margin-top: var(--space-4);
+    font-size: var(--text-sm);
+  }
+
+  .story__step--closing .project__actions {
+    margin-top: var(--space-4);
+  }
+
+  .story__step--closing .repo-stats {
+    display: none;
+  }
+}
+
+/* The words need the whole screen here, so the picture steps back. */
+@media (max-width: 759px), (max-aspect-ratio: 1/1) {
+  .story__stage > :not(.story__steps) {
+    transition: opacity 360ms var(--ease-out);
+  }
+
+  .is-closing .story__stage > :not(.story__steps) {
+    opacity: 0;
+  }
+
+  .project__actions {
+    margin-top: var(--space-4);
+  }
+
+  /* The links go to the bottom, clear of the picture. */
+  .story:not(.story--still) .story__step--lead {
+    bottom: var(--space-4);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .story:not(.story--still) .story__step--lead .project__actions {
+    margin-top: auto;
+  }
+
+  .project__facts {
+    gap: var(--space-3);
+    margin-top: var(--space-4);
+    font-size: var(--text-sm);
+  }
+
+  .project__stack {
+    margin-top: var(--space-4);
+  }
+}
+
+/* Upright tablets have room for both, with the facts beside each other. */
+@media (min-width: 640px) and (max-aspect-ratio: 1/1) {
+  .is-closing .story__stage > :not(.story__steps) {
+    opacity: 1;
+  }
+
+  .story__step--closing {
+    max-width: none;
+  }
+
+  .story__step--closing .project__facts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-6);
+  }
+}
+
 /* Nothing can be pointed at here. */
 :is(.story--picture, .story--still) .story__hover {
   display: none;
@@ -226,6 +365,8 @@
 /* --- without the picture: every step, one beside the other --- */
 .story--still {
   height: auto;
+  margin-bottom: 0;
+  background: var(--bg-canvas);
 }
 
 .story--still .story__stage {
@@ -252,4 +393,17 @@
 
 .story--still .story__title {
   font-size: var(--text-h3);
+}
+
+.story--still .story__step--closing {
+  grid-column: 1 / -1;
+}
+
+.story--still .project__facts {
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+  gap: var(--space-4) var(--space-10);
+}
+
+.story--still.story--closing .story__steps {
+  padding-top: var(--space-10);
 }

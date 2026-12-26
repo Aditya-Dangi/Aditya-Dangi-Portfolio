@@ -33,9 +33,16 @@ const steps = [
 const load = () => import("./story/wordleScene").then((module) => module.createWordleScene);
 
 /** The Wordle project, as a wall of letters that plays a game. */
-export function WordleStory() {
+export function WordleStory(project) {
   return (
-    <ScrollStory label="How the Wordle project plays" heading="h4" steps={steps} load={load} isShort>
+    <ScrollStory
+      {...project}
+      label="How the Wordle project plays"
+      heading="h4"
+      steps={steps}
+      load={load}
+      isShort
+    >
       <p className="story__label" data-tip aria-hidden="true">
         <b />
         <span />

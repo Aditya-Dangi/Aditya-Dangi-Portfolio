@@ -425,158 +425,10 @@
 }
 
 /* -------------------------------------------------------------------------
-   Projects — a scene, then its card, which the next scene slides over
+   Projects — the scenes themselves are in story/ and docamend/
    ---------------------------------------------------------------------- */
 .projects__intro {
   padding-bottom: clamp(var(--space-10), 5vw, var(--space-20));
-}
-
-.projects__lead {
-  padding-bottom: clamp(var(--space-8), 3vw, var(--space-12));
-}
-
-.projects__more {
-  font-size: var(--text-h2);
-  font-weight: var(--weight-bold);
-  letter-spacing: var(--tracking-tight);
-}
-
-.builds {
-  padding-bottom: var(--section-y);
-}
-
-.build__slot {
-  max-width: var(--max-width);
-  margin: 0 auto;
-  padding: clamp(var(--space-8), 3vw, var(--space-12)) var(--gutter) 0;
-}
-
-.build__next {
-  position: relative;
-  margin-top: clamp(var(--space-10), 5vw, var(--space-20));
-}
-
-.build:last-child .build__next {
-  display: none;
-}
-
-/* Only where a whole card fits on the screen. On phones and upright tablets
-   the next scene would slide over text that is still being read. */
-@media (min-width: 1024px) {
-  .build__slot {
-    position: sticky;
-    /* Below the header, or bottom-aligned when the card is too tall to fit. */
-    top: min(var(--header-h), calc(100vh - var(--card-height, 0px) - var(--space-6)));
-    top: min(var(--header-h), calc(100svh - var(--card-height, 0px) - var(--space-6)));
-  }
-
-  .build__next {
-    margin-top: 22vh;
-  }
-
-  .build__next .story__stage {
-    border-top: 1px solid var(--border-strong);
-    border-radius: var(--radius-2xl) var(--radius-2xl) 0 0;
-    background-color: var(--bg-canvas);
-  }
-}
-
-.project {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) min(52%, 43rem);
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-2xl);
-  background: var(--surface-1);
-  transform-origin: bottom center;
-}
-
-.project__body {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  padding: clamp(var(--space-5), 2.8vw, var(--space-10));
-}
-
-.project__meta {
-  color: var(--text-tertiary);
-  font-size: var(--text-sm);
-}
-
-.project__title {
-  margin-top: var(--space-2);
-  font-size: clamp(1.625rem, 1rem + 1.9vw, 2.75rem);
-  font-stretch: 106%;
-  letter-spacing: var(--tracking-tight);
-  line-height: 1.08;
-}
-
-.project__description {
-  margin-top: var(--space-4);
-  line-height: var(--leading-normal);
-}
-
-.project__outcomes {
-  display: grid;
-  gap: var(--space-3);
-  margin-top: var(--space-5);
-  color: var(--text-secondary);
-  font-size: var(--text-sm);
-  line-height: 1.5;
-}
-
-.project__stack {
-  margin-top: var(--space-5);
-  color: var(--text-tertiary);
-  font-size: var(--text-sm);
-}
-
-.project__actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  margin-top: auto;
-  padding-top: var(--space-6);
-}
-
-.project__actions .repo-stats {
-  margin-left: var(--space-2);
-}
-
-.project__preview {
-  display: flex;
-  align-items: center;
-  padding: clamp(var(--space-3), 1.4vw, var(--space-5));
-  padding-left: 0;
-}
-
-.project-art {
-  width: 100%;
-  aspect-ratio: 1;
-  overflow: hidden;
-  border-radius: var(--radius-lg);
-}
-
-.project-art img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform var(--duration-slower) var(--ease-out);
-}
-
-@media (hover: hover) {
-  .project__preview:hover img {
-    transform: scale(calc(1 + 0.03 * var(--motion-scale)));
-  }
-}
-
-@media (min-width: 1024px) {
-  .project {
-    transform-origin: top center;
-    min-height: min(40rem, calc(100vh - var(--header-h) - 7rem));
-  }
 }
 
 /* Live GitHub data — see hooks/useGithubRepo.js. */
@@ -1502,7 +1354,6 @@
 
   .section--split,
   .job,
-  .project,
   .skills,
   .contact__inner {
     grid-template-columns: minmax(0, 1fr);
@@ -1517,11 +1368,6 @@
     position: static;
     height: auto;
     padding-top: 0;
-  }
-
-  .project__preview {
-    order: -1;
-    padding: var(--space-3) var(--space-3) 0;
   }
 }
 

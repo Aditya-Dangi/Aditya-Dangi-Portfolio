@@ -101,15 +101,20 @@ export const projects = [
     year: "2026",
     type: "Full-stack platform",
     stack: ["Spring Boot", "Angular", "PostgreSQL", "Docker", "Gemini AI"],
-    art: "fraud",
-    artAlt: "Fraud alerts dashboard with risk levels, a Gemini risk review recommending a rejection, and the blocked card",
-    description:
-      "A full-stack fraud operations platform that combines rule-based detection with AI-assisted risk recommendations for administrative review teams.",
-    outcomes: [
-      "Separated fraud scoring, alert management, card blocking, and admin workflows using layered architecture and clean code principles.",
-      "Secured the platform with Spring Security, JWT authentication, and a 3-tier RBAC hierarchy (Customer, Admin, Super Admin), plus a 4-stage admin-access approval workflow.",
-      "Integrated Google Gemini AI to classify transactions flagged by a rule-based engine — amount, geography, and velocity thresholds — into four risk tiers (Low/Medium/High/Critical) with explanations and recommendations.",
-      "Built a fraud alert pipeline with four review states that auto-blocks the linked card on rejection, backed by an admin dashboard with email notifications, Swagger/OpenAPI docs, and Docker containerization.",
+    story: "fraud",
+    facts: [
+      {
+        name: "Spring Boot and PostgreSQL",
+        text: "Scoring, alerts, card blocking and admin work are kept in separate layers.",
+      },
+      {
+        name: "Spring Security and JWT",
+        text: "Three levels of access, and four stages of approval to become an admin.",
+      },
+      {
+        name: "Docker and Swagger",
+        text: "Runs in containers, with documented APIs and email notifications.",
+      },
     ],
     links: [
       {
@@ -123,14 +128,20 @@ export const projects = [
     year: "2025",
     type: "Angular application",
     stack: ["Angular 15", "RxJS", "RapidAPI", "TypeScript", "Netlify CI"],
-    art: "fitness",
-    artAlt: "FitApp exercise search filtered by shoulders, with body part, muscle and equipment filters and a related video",
-    description:
-      "A full-featured exercise-discovery web app built in Angular 15, migrated from a legacy React codebase to a modern standalone-component architecture with lazy-loaded routes.",
-    outcomes: [
-      "Integrated ExerciseDB and YouTube Search via RapidAPI through a reactive, RxJS-driven service layer for real-time search and filtering by body part, target muscle, and equipment.",
-      "Built a reusable CSS custom-property design system with dark mode, full mobile responsiveness, and a custom navigation drawer.",
-      "Focused on accessibility (keyboard focus states, ARIA attributes, skip links) and performance (route-level code splitting, lazy image loading), deployed via Netlify with CI-driven builds.",
+    story: "fitness",
+    facts: [
+      {
+        name: "Angular 15 and RxJS",
+        text: "Standalone components, lazy-loaded pages, and search that filters as you go.",
+      },
+      {
+        name: "RapidAPI",
+        text: "Exercises come from ExerciseDB and the videos from YouTube Search.",
+      },
+      {
+        name: "Accessible",
+        text: "Works with the keyboard and screen readers, on phones and in dark mode.",
+      },
     ],
     links: [
       {
@@ -144,14 +155,20 @@ export const projects = [
     year: "2024",
     type: "Angular application",
     stack: ["Angular", "Signals", "RxJS", "GitHub Actions"],
-    art: "games",
-    artAlt: "Games 4 Fun library of seven games, with Tic-Tac-Toe and Sudoku boards in play",
-    description:
-      "A gaming platform migrated from a legacy static HTML/CSS/JS site into modern Angular, expanded from 3 basic games to 7 fully playable titles: Hangman, Bubble Game, Stone Paper Scissors, Sudoku, Memory Matcher, Snake & Ladder, and Tic-Tac-Toe.",
-    outcomes: [
-      "Built with standalone components, signal-based state management, and RxJS for reactive timers and async flows.",
-      "Designed a cohesive visual system with custom SVG game icons, category filtering, and difficulty/play-time metadata, with lazy-loaded routing for performance.",
-      "Built two-player Tic-Tac-Toe on one device and a Sudoku puzzle generator with validation, deployed via a CI/CD pipeline to both Netlify and GitHub Pages through GitHub Actions.",
+    story: "games",
+    facts: [
+      {
+        name: "Angular and Signals",
+        text: "Grew from three plain HTML games to seven, with RxJS for the timers.",
+      },
+      {
+        name: "A Sudoku generator",
+        text: "It makes the puzzles and checks the answers.",
+      },
+      {
+        name: "GitHub Actions",
+        text: "Each release goes out to Netlify and GitHub Pages by itself.",
+      },
     ],
     links: [
       { label: "Live Demo", href: "https://aditya-dangi.github.io/Games/" },
@@ -163,14 +180,20 @@ export const projects = [
     year: "2024",
     type: "Angular application",
     stack: ["Angular", "Signals", "CSS 3D", "localStorage"],
-    art: "wordle",
-    artAlt: "Wordle board solved in three guesses, beside its game modes, level progress and themes",
-    description:
-      "A full-stack-feeling Wordle platform built solo, migrated from vanilla JavaScript to a signals-based, standalone-component Angular architecture with zero backend — everything runs client-side via localStorage.",
-    outcomes: [
-      "Features 13 game modes (Classic, Blitz, Survival, Marathon, Reverse Mode, and multi-board variants) with full progression: XP, levels, streaks, achievements, and daily missions.",
-      "Supports 5 themes and accessibility options including color-blind mode and reduced motion.",
-      "Redesigned the UI into a dark, HUD-style aesthetic using CSS-only 3D (no WebGL) — pointer-reactive tilt cards, a rotating hero word-core, and procedural mode icons. Deployed on Netlify with SPA routing.",
+    story: "wordle",
+    facts: [
+      {
+        name: "Angular and Signals",
+        text: "Moved over from plain JavaScript to standalone components.",
+      },
+      {
+        name: "CSS 3D",
+        text: "Cards that tilt towards the pointer and a turning word, without WebGL.",
+      },
+      {
+        name: "No server",
+        text: "Progress stays in the browser. Five themes, and a colour-blind mode.",
+      },
     ],
     links: [
       { label: "Live Demo", href: "https://aditya-dangi.github.io/Wordle-Clone/" },
@@ -182,14 +205,20 @@ export const projects = [
     year: "2024",
     type: "Deployed frontend",
     stack: ["HTML5", "CSS3", "JavaScript", "jQuery", "Swiper.js"],
-    art: "agency",
-    artAlt: "Fyle agency landing page on desktop and phone, with its services carousel",
-    description:
-      "A responsive marketing landing page for a digital agency, rebuilt from a basic static template into a modern, premium web experience.",
-    outcomes: [
-      "Built a sticky glassmorphic navigation bar, an animated hero section with gradient accents, an interactive service carousel, and hover-responsive project/testimonial cards.",
-      "Implemented scroll-triggered reveal animations, staggered grid transitions, and full mobile-first responsiveness, alongside a smooth animated contact-form modal.",
-      "Respected accessibility standards including prefers-reduced-motion and touch-device interaction handling, with lightweight, dependency-free CSS animations for performance.",
+    story: "agency",
+    facts: [
+      {
+        name: "HTML, CSS and JavaScript",
+        text: "With jQuery, and Swiper.js for the carousel of services.",
+      },
+      {
+        name: "Motion in plain CSS",
+        text: "Sections and grids appear one after the other as you scroll.",
+      },
+      {
+        name: "Every screen size",
+        text: "Built for phones first, and it handles touch as well as a mouse.",
+      },
     ],
     links: [
       { label: "Live Demo", href: "https://fyle-assignment-project.netlify.app" },

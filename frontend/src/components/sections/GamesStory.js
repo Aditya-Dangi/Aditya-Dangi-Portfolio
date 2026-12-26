@@ -38,9 +38,16 @@ const steps = [
 const load = () => import("./story/gamesScene").then((module) => module.createGamesScene);
 
 /** The games project: one set of tiles that plays four of its games. */
-export function GamesStory() {
+export function GamesStory(project) {
   return (
-    <ScrollStory label="Four of the seven games" heading="h4" steps={steps} load={load} isShort />
+    <ScrollStory
+      {...project}
+      label="Four of the seven games"
+      heading="h4"
+      steps={steps}
+      load={load}
+      isShort
+    />
   );
 }
 

@@ -375,8 +375,8 @@ export const TECHNOLOGIES = {
     related: ["LLM APIs", "Prompt Engineering", "Claude Code"],
   },
   "Claude Code": {
-    level: 9,
-    levelLabel: "9/10",
+    level: 10,
+    levelLabel: "10/10",
     category: "AI",
     focus: "AI-Assisted Development Workflow",
     experience: ["Uses Claude Code day to day to plan features, refactor, debug and move older code to newer frameworks"],
@@ -385,8 +385,8 @@ export const TECHNOLOGIES = {
     related: ["AI Agents", "Debugging", "GitHub Copilot"],
   },
   "GitHub Copilot": {
-    level: 9,
-    levelLabel: "9/10",
+    level: 10,
+    levelLabel: "10/10",
     category: "AI",
     focus: "In-Editor Code Completion",
     experience: ["Used while building CoPad at Newgen, reviewing each suggestion before keeping it"],
@@ -395,8 +395,8 @@ export const TECHNOLOGIES = {
     related: ["Angular", "Spring Boot", "Cursor", "Debugging"],
   },
   Cursor: {
-    level: 9,
-    levelLabel: "9/10",
+    level: 10,
+    levelLabel: "10/10",
     category: "AI",
     focus: "AI-First Code Editor",
     experience: ["Uses an AI-first editor for changes that span several files"],
@@ -405,8 +405,8 @@ export const TECHNOLOGIES = {
     related: ["GitHub Copilot", "Claude Code"],
   },
   ChatGPT: {
-    level: 9,
-    levelLabel: "9/10",
+    level: 10,
+    levelLabel: "10/10",
     category: "AI",
     focus: "AI-Assisted Problem Solving",
     experience: ["Uses ChatGPT on personal projects for debugging, code review, and exploring implementation approaches"],

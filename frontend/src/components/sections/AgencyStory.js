@@ -69,9 +69,10 @@ function Arch() {
 }
 
 /** The agency landing page, from wireframe to finished design. */
-export function AgencyStory() {
+export function AgencyStory(project) {
   return (
     <ScrollStory
+      {...project}
       label="How the Fyle landing page was rebuilt"
       heading="h4"
       steps={steps}

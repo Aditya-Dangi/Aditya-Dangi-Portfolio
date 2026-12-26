@@ -33,9 +33,16 @@ const steps = [
 const load = () => import("./story/exerciseScene").then((module) => module.createExerciseScene);
 
 /** The fitness project, as a wall of small figures that do the exercises. */
-export function FitnessStory() {
+export function FitnessStory(project) {
   return (
-    <ScrollStory label="How FitApp finds exercises" heading="h4" steps={steps} load={load} isShort />
+    <ScrollStory
+      {...project}
+      label="How FitApp finds exercises"
+      heading="h4"
+      steps={steps}
+      load={load}
+      isShort
+    />
   );
 }
 

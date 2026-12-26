@@ -144,19 +144,49 @@
   color: var(--ink);
   font-size: clamp(1.0625rem, 3.2cqi, 1.25rem);
   line-height: 1.5;
-  /* Rises out of the envelope the first time it is seen. */
-  transform: translateY(calc(var(--envelope-h) * 0.5));
-  transition: transform 1100ms var(--ease-out), box-shadow 300ms;
+  transition: transform 300ms var(--ease-out);
 }
 
-.is-out .letter {
-  transform: none;
+/* Coming in with the scrollbar; arrival.js sets the state and the numbers.
+   The plane opens above the envelope, then the letter drops into it and the
+   words appear one line after the other. */
+.mail[data-arrival] .letter {
+  transform: translateY(calc((1 - var(--settle, 0)) * var(--raise, 0px)));
+  transition: none;
+}
+
+.mail[data-arrival="flying"] .letter,
+.contact .mail[data-arrival="flying"] .mail__send {
+  opacity: 0;
+}
+
+.mail[data-arrival="settling"] .letter > * {
+  opacity: clamp(0, var(--words, 0) * 6 - var(--nth, 0), 1);
+}
+
+.contact .mail[data-arrival="settling"] .mail__send {
+  opacity: var(--words, 0);
+}
+
+.letter > :nth-child(2) {
+  --nth: 1;
+}
+
+.letter > :nth-child(3) {
+  --nth: 2;
+}
+
+.letter > :nth-child(4) {
+  --nth: 3;
+}
+
+.letter > :nth-child(n + 5) {
+  --nth: 4;
 }
 
 /* Pointing at Send dips the letter towards the envelope. */
-.is-out .mail__scene:has(.mail__send:hover) .letter {
+.mail:not([data-arrival]) .mail__scene:has(.mail__send:hover) .letter {
   transform: translateY(6px);
-  transition-duration: 300ms;
 }
 
 .letter__greeting {
@@ -523,7 +553,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .letter {
-    transform: none;
+    transition: none;
   }
 
   [data-stage="folding"] .letter {

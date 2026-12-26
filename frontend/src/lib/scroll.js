@@ -3,6 +3,9 @@
  * keyboard focus with it so the jump is real for assistive tech rather than
  * just visual.
  *
+ * A section that holds still while something plays can say where to go instead,
+ * with an element marked `data-place="<id>"`.
+ *
  * @param {string} id target element id
  */
 export function scrollToSection(id) {
@@ -16,8 +19,9 @@ export function scrollToSection(id) {
       10
     ) || 60;
 
+  const place = document.querySelector(`[data-place="${id}"]`) ?? target;
   const top =
-    target.getBoundingClientRect().top + window.scrollY - headerOffset - 16;
+    place.getBoundingClientRect().top + window.scrollY - headerOffset - 16;
 
   window.scrollTo({ top, behavior: reduceMotion ? "auto" : "smooth" });
 

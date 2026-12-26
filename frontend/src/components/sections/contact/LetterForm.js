@@ -1,12 +1,11 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { animate } from "framer-motion";
 import { FiSend } from "react-icons/fi";
 import { profile } from "../../../data/portfolio";
-import { useInView } from "../../../hooks/useInView";
 import { usePrefersReducedMotion } from "../../../hooks/useMediaQuery";
-import { cn } from "../../../lib/cn";
 import { sendMessage } from "../../../lib/sendMessage";
 import { Button } from "../../ui";
+import { arriveWithScroll } from "./arrival";
 import "./letter.css";
 
 const TOPICS = ["a job", "a project", "something else"];
@@ -37,7 +36,8 @@ function mailtoFor({ name, topic, message, email }) {
 }
 
 /**
- * The contact form as a letter in an open envelope. Sending folds the letter
+ * The contact form as a letter in an open envelope. It comes in as a
+ * paper plane that follows the scrollbar; see arrival.js. Sending folds the letter
  * in three, seals it and flies it away; if it cannot be sent it unfolds again
  * with everything still written on it.
  *
@@ -55,7 +55,6 @@ export function LetterForm() {
   const alertRef = useRef(null);
   const mounted = useRef(true);
   const flight = useRef(null);
-  const [viewRef, inView] = useInView({ threshold: 0.2 });
   const reduceMotion = usePrefersReducedMotion();
   const [letter, setLetter] = useState(EMPTY);
   const [errors, setErrors] = useState({});
@@ -70,6 +69,18 @@ export function LetterForm() {
       flight.current?.stop();
     };
   }, []);
+
+  useLayoutEffect(() => {
+    const track = mailRef.current.closest(".contact-track");
+    if (reduceMotion || !track) return undefined;
+    return arriveWithScroll({
+      track,
+      mail: mailRef.current,
+      scene: sceneRef.current,
+      paper: paperRef.current,
+      envelope: envelopeRef.current,
+    });
+  }, [reduceMotion]);
 
   useEffect(() => {
     if (stage === "sent") sentRef.current.focus({ preventScroll: true });
@@ -204,12 +215,9 @@ export function LetterForm() {
   return (
     <div
       id="letter"
-      className={cn("mail", inView && "is-out")}
+      className="mail"
       data-stage={stage}
-      ref={(node) => {
-        mailRef.current = node;
-        viewRef.current = node;
-      }}
+      ref={mailRef}
     >
       <svg className="mail__trail" aria-hidden="true">
         <polyline ref={trailRef} />

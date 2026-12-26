@@ -3,18 +3,15 @@ import {
   CatmullRomCurve3,
   Color,
   Curve,
-  DirectionalLight,
   DoubleSide,
   ExtrudeGeometry,
   Fog,
   Group,
-  HemisphereLight,
   InstancedMesh,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
   MeshMatcapMaterial,
-  MeshPhongMaterial,
   NeutralToneMapping,
   Object3D,
   Path,
@@ -23,7 +20,6 @@ import {
   Raycaster,
   SRGBColorSpace,
   Scene,
-  Shape,
   ShapeGeometry,
   TubeGeometry,
   Vector2,
@@ -31,7 +27,8 @@ import {
   WebGLRenderer,
 } from "three";
 import { warmUp } from "../../../lib/warmUp";
-import { clamp, ramp, token, whenFontReady } from "./motion";
+import { clamp, ramp, whenFontReady } from "./motion";
+import { addLights, plastic, readColors, rounded } from "./pieces";
 
 /**
  * Credit cards streaming through a scanner. One gets pulled out, its risk is
@@ -72,22 +69,6 @@ const REASONS_AROUND = [
   [0.5, 0.2, 14, -84],
   [0.1, -0.5, 0, 34],
 ];
-
-function rounded(w, h, r) {
-  const shape = new Shape();
-  const x = -w / 2;
-  const y = -h / 2;
-  shape.moveTo(x + r, y);
-  shape.lineTo(x + w - r, y);
-  shape.absarc(x + w - r, y + r, r, -Math.PI / 2, 0);
-  shape.lineTo(x + w, y + h - r);
-  shape.absarc(x + w - r, y + h - r, r, 0, Math.PI / 2);
-  shape.lineTo(x + r, y + h);
-  shape.absarc(x + r, y + h - r, r, Math.PI / 2, Math.PI);
-  shape.lineTo(x, y + r);
-  shape.absarc(x + r, y + r, r, Math.PI, Math.PI * 1.5);
-  return shape;
-}
 
 /** The bow of the padlock: up, around, and down again. */
 class Shackle extends Curve {
@@ -203,10 +184,6 @@ const CARD_SHADER = /* glsl */ `
   diffuseColor.rgb *= mix(cardColor, chipColor, cardMask.b);
 `;
 
-/** Glossy plastic. Phong, because it is ready far sooner than the physical materials. */
-const plastic = (options) =>
-  new MeshPhongMaterial({ specular: "#3a3a3a", shininess: 38, ...options });
-
 /** Printed plastic: colours in a card's picture. */
 function createPrint(art) {
   const material = plastic({ map: art.texture });
@@ -224,15 +201,7 @@ function createPrint(art) {
 
 /** Everything the scene takes from the current theme. */
 function readTheme() {
-  const color = (name) => new Color(token(name));
-  const ground = color("--bg-canvas");
-  const accent = color("--accent");
-  const ink = color("--text-primary");
-  const hsl = ground.getHSL({});
-  const isLight = hsl.l > 0.5;
-  /** The page's own hue at another (linear) lightness, so the cards belong to the theme. */
-  const tint = (lightness, strength = 1) =>
-    new Color().setHSL(hsl.h, Math.min(0.32, hsl.s * strength), lightness);
+  const { color, ground, accent, ink, isLight, tint } = readColors();
 
   return {
     isLight,
@@ -296,14 +265,7 @@ export function createCardsScene(canvas, { stage }) {
   const scene = new Scene();
   const camera = new PerspectiveCamera(34, 1, 0.1, 60);
   camera.position.z = 9;
-  // Plain lights: working out reflections of a room would hold up the page
-  // while the visitor is scrolling towards the scene.
-  const sky = new HemisphereLight("#ffffff", "#8d93a0", 2);
-  const light = new DirectionalLight("#ffffff", 1.5);
-  light.position.set(-3, 5, 7);
-  const shine = new DirectionalLight("#ffffff", 1.4);
-  shine.position.set(-4.5, 4.5, 3);
-  scene.add(sky, light, shine);
+  const setLights = addLights(scene);
   scene.fog = new Fog("#000000", 9, 23);
   const root = new Group();
   scene.add(root);
@@ -432,8 +394,7 @@ export function createCardsScene(canvas, { stage }) {
       copyPalette(palette, theme.designs[i]);
       bodies.material.color.copy(theme.designs[i].ground).multiplyScalar(isLight ? 0.6 : 0.9);
     });
-    sky.intensity = isLight ? 2.1 : 1.5;
-    light.intensity = isLight ? 1.5 : 1.3;
+    setLights(isLight);
   };
   refreshTheme();
   const arts = [flaggedArt, ...stream.map(({ art }) => art)];

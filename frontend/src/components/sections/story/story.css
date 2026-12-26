@@ -1,11 +1,15 @@
 /* =========================================================================
    Scroll stories — a picture that pins to the screen while its words change.
-   Used by the fraud scanner and the 500 dots. All colour comes from tokens;
-   the canvases read the same ones.
+   Used by the projects and the 500 dots. All colour comes from tokens; the
+   canvases read the same ones.
    ========================================================================= */
 .story {
   position: relative;
   height: 520vh;
+}
+
+.story--short {
+  height: 420vh;
 }
 
 .story__stage {

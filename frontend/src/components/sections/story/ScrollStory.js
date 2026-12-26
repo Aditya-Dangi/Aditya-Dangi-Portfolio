@@ -12,6 +12,12 @@ const STACKED = "(max-width: 759px), (max-aspect-ratio: 1/1)";
 const FOLLOW = 7;
 /** Scrolling has stopped once it has been still for this long. */
 const STILL_MS = 300;
+/**
+ * Pictures are loaded within the first distance and taken down again beyond
+ * the second, so only the few around the visitor use memory.
+ */
+const LOAD_WITHIN = "300% 0px";
+const KEEP_WITHIN = "450% 0px";
 
 /**
  * A picture that pins to the screen and is driven by scrolling, with a few
@@ -33,8 +39,17 @@ const STILL_MS = 300;
  *   `at` is where the step begins, in fractions of the scroll distance
  * @param {() => Promise<Function>} props.load must keep its identity between renders
  * @param {"h2" | "h3" | "h4"} [props.heading]
+ * @param {boolean} [props.isShort] less scrolling from start to end
  */
-export function ScrollStory({ label, steps, load, heading: Heading = "h3", stillPicture = false, children }) {
+export function ScrollStory({
+  label,
+  steps,
+  load,
+  heading: Heading = "h3",
+  stillPicture = false,
+  isShort = false,
+  children,
+}) {
   const ref = useRef(null);
   const stageRef = useRef(null);
   const canvasRef = useRef(null);
@@ -66,12 +81,16 @@ export function ScrollStory({ label, steps, load, heading: Heading = "h3", still
         wait();
         window.addEventListener("scroll", wait, { passive: true });
       },
-      { rootMargin: "400% 0px" }
+      { rootMargin: LOAD_WITHIN }
     );
     const here = new IntersectionObserver(([entry]) => entry.isIntersecting && setNear(true), {
       rootMargin: "120% 0px",
     });
-    if (!near) {
+    const gone = new IntersectionObserver(([entry]) => !entry.isIntersecting && setNear(false), {
+      rootMargin: KEEP_WITHIN,
+    });
+    if (near) gone.observe(ref.current);
+    else {
       coming.observe(ref.current);
       here.observe(ref.current);
     }
@@ -79,6 +98,7 @@ export function ScrollStory({ label, steps, load, heading: Heading = "h3", still
       stopWaiting();
       coming.disconnect();
       here.disconnect();
+      gone.disconnect();
     };
   }, [near]);
 
@@ -214,7 +234,7 @@ export function ScrollStory({ label, steps, load, heading: Heading = "h3", still
   return (
     <div
       ref={ref}
-      className={cn("story", isStill && (hasPicture ? "story--picture" : "story--still"))}
+      className={cn("story", isShort && "story--short", isStill && (hasPicture ? "story--picture" : "story--still"))}
       role="group"
       aria-label={label}
     >

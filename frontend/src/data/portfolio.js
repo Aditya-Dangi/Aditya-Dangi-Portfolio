@@ -151,7 +151,7 @@ export const projects = [
     outcomes: [
       "Built with standalone components, signal-based state management, and RxJS for reactive timers and async flows.",
       "Designed a cohesive visual system with custom SVG game icons, category filtering, and difficulty/play-time metadata, with lazy-loaded routing for performance.",
-      "Implemented an AI opponent for Tic-Tac-Toe and a Sudoku puzzle generator with validation, deployed via a CI/CD pipeline to both Netlify and GitHub Pages through GitHub Actions.",
+      "Built two-player Tic-Tac-Toe on one device and a Sudoku puzzle generator with validation, deployed via a CI/CD pipeline to both Netlify and GitHub Pages through GitHub Actions.",
     ],
     links: [
       { label: "Live Demo", href: "https://aditya-dangi.github.io/Games/" },

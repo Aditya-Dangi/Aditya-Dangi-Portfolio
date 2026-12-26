@@ -188,17 +188,21 @@
   cursor: pointer;
   will-change: transform;
   visibility: hidden;
+  /* Centred on its line. This moves the button and not just the card in it, or
+     the button would still catch the pointer where no card is to be seen.
+     Whole pixels, or the text turns soft; the plain values are for older browsers. */
+  translate: 0 -50%;
+  translate: 0 round(-50%, 1px);
 }
 
 .cube.is-open .cube__label {
   visibility: visible;
 }
 
-/* Whole pixels, or the text turns soft. The plain values are for older browsers. */
 .cube__label--right {
   text-align: right;
-  translate: -100%;
-  translate: round(-100%, 1px);
+  translate: -100% -50%;
+  translate: round(-100%, 1px) round(-50%, 1px);
 }
 
 .cube__label.is-active {
@@ -211,8 +215,6 @@
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--surface-1) 88%, transparent);
-  transform: translateY(-50%);
-  transform: translateY(round(-50%, 1px));
   transition: border-color 160ms var(--ease-out), background-color 160ms var(--ease-out);
 }
 
@@ -423,7 +425,7 @@
 }
 
 /* -------------------------------------------------------------------------
-   Projects — a deck of pinned cards
+   Projects — a scene, then its card, which the next scene slides over
    ---------------------------------------------------------------------- */
 .projects__intro {
   padding-bottom: clamp(var(--space-10), 5vw, var(--space-20));
@@ -433,37 +435,49 @@
   padding-bottom: clamp(var(--space-8), 3vw, var(--space-12));
 }
 
-.projects__deck {
-  padding-top: clamp(var(--space-8), 3vw, var(--space-12));
-}
-
 .projects__more {
   font-size: var(--text-h2);
   font-weight: var(--weight-bold);
   letter-spacing: var(--tracking-tight);
 }
 
-.deck {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-8);
+.builds {
+  padding-bottom: var(--section-y);
+}
+
+.build__slot {
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: clamp(var(--space-8), 3vw, var(--space-12)) var(--gutter) 0;
+}
+
+.build__next {
+  position: relative;
+  margin-top: clamp(var(--space-10), 5vw, var(--space-20));
+}
+
+.build:last-child .build__next {
+  display: none;
 }
 
 /* Only where a whole card fits on the screen. On phones and upright tablets
-   the next card would slide over text that is still being read. */
+   the next scene would slide over text that is still being read. */
 @media (min-width: 1024px) {
-  .deck {
-    grid-auto-rows: 1fr;
-    gap: 14vh;
-  }
-
-  .deck__slot {
-    --pin-top: calc(var(--header-h) + var(--space-4) + var(--deck-index) * 14px);
-
+  .build__slot {
     position: sticky;
     /* Below the header, or bottom-aligned when the card is too tall to fit. */
-    top: min(var(--pin-top), calc(100vh - var(--card-height, 0px) - var(--space-6)));
-    top: min(var(--pin-top), calc(100svh - var(--card-height, 0px) - var(--space-6)));
+    top: min(var(--header-h), calc(100vh - var(--card-height, 0px) - var(--space-6)));
+    top: min(var(--header-h), calc(100svh - var(--card-height, 0px) - var(--space-6)));
+  }
+
+  .build__next {
+    margin-top: 22vh;
+  }
+
+  .build__next .story__stage {
+    border-top: 1px solid var(--border-strong);
+    border-radius: var(--radius-2xl) var(--radius-2xl) 0 0;
+    background-color: var(--bg-canvas);
   }
 }
 
@@ -560,8 +574,6 @@
 
 @media (min-width: 1024px) {
   .project {
-    /* Equal heights, or a taller card would show from under a shorter one. */
-    height: 100%;
     transform-origin: top center;
     min-height: min(40rem, calc(100vh - var(--header-h) - 7rem));
   }

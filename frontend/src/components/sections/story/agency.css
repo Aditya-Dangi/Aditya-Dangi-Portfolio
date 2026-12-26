@@ -1,0 +1,400 @@
+/* =========================================================================
+   The agency landing page in the Fyle story. Every size is in em of the page,
+   so it scales as one. agencyScene.js moves the layers and writes --fill, how
+   far the finished design has replaced the wireframe, from 0 to 1.
+   ========================================================================= */
+.agency {
+  --page: min(50vw, 118vh, 66rem);
+
+  position: absolute;
+  top: 53.5%;
+  left: 69%;
+  width: var(--page);
+  aspect-ratio: 1.5;
+  font-size: calc(var(--page) / 46);
+  perspective: calc(var(--page) * 2.6);
+  translate: -50% -50%;
+}
+
+.agency__page,
+.layer {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+
+/* Painted once, and then only moved. */
+.agency__page,
+.layer,
+.agency__phone {
+  will-change: transform;
+}
+
+.layer {
+  pointer-events: none;
+}
+
+.layer__sheet {
+  position: absolute;
+  pointer-events: auto;
+  transition: translate 320ms var(--ease-out);
+}
+
+.is-apart .layer:not(.layer--page) .layer__sheet:hover {
+  translate: 0 -0.9em;
+}
+
+.layer__wire,
+.layer__real {
+  position: absolute;
+  inset: 0;
+}
+
+/* Opacity and movement only: clipping tilted layers is slow. */
+.layer__wire {
+  opacity: calc(1 - var(--fill, 0));
+}
+
+.layer__real {
+  opacity: var(--fill, 0);
+  translate: 0 calc((1 - var(--fill, 0)) * -2.2em);
+}
+
+[data-fill="none"] .layer__real {
+  visibility: hidden;
+}
+
+/* Shown while the page is taken apart. */
+.layer__name {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0.25em 0.7em;
+  border-radius: var(--radius-sm);
+  background: var(--text-primary);
+  color: var(--bg-canvas);
+  font-size: 0.95em;
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+  opacity: 0;
+  translate: 0 -130%;
+  transition: opacity 260ms var(--ease-out), background-color 160ms ease, color 160ms ease;
+}
+
+.is-apart .layer__name {
+  opacity: 1;
+}
+
+/* Below the picture: above it is the navigation. */
+.layer--art .layer__name {
+  top: 100%;
+  translate: 0 30%;
+}
+
+.is-apart .layer__sheet:hover .layer__name {
+  background: var(--accent);
+  color: var(--text-on-accent);
+}
+
+/* --- wireframe --- */
+.layer__wire i,
+.layer__wire b {
+  display: block;
+  border-radius: 0.3em;
+  background: var(--text-tertiary);
+  opacity: 0.42;
+}
+
+.layer__wire b,
+.layer__wire path {
+  border: 0.12em dashed var(--text-tertiary);
+  background: none;
+}
+
+.layer__wire svg,
+.layer__real svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.layer__wire path {
+  fill: none;
+  stroke: var(--text-tertiary);
+  stroke-width: 0.6;
+  stroke-dasharray: 2 1.6;
+  opacity: 0.8;
+}
+
+/* --- the page itself --- */
+.layer--page .layer__sheet {
+  inset: 0;
+}
+
+.layer--page .layer__wire b {
+  height: 100%;
+  border-style: solid;
+  border-radius: 1em;
+  background: color-mix(in srgb, var(--surface-1) 70%, transparent);
+  opacity: 1;
+}
+
+.layer--page .layer__real b {
+  display: block;
+  height: 100%;
+  border: 1px solid var(--border-strong);
+  border-radius: 1em;
+  background: var(--surface-1);
+}
+
+/* Not a gradient on the page: the first one drawn at an angle holds up scrolling. */
+.layer--page .layer__real span {
+  display: flex;
+  gap: 0.5em;
+  align-items: center;
+  height: 2.4em;
+  padding: 0 1.1em;
+  border-radius: 1em 1em 0 0;
+  background: var(--surface-2);
+}
+
+.layer--page .layer__real i {
+  width: 0.7em;
+  height: 0.7em;
+  border-radius: 50%;
+  background: var(--text-tertiary);
+}
+
+/* --- navigation --- */
+.layer--nav .layer__sheet {
+  top: 11.5%;
+  right: 4.5%;
+  left: 4.5%;
+  height: 3.6em;
+}
+
+.layer--nav .layer__wire,
+.layer--nav .layer__real {
+  display: flex;
+  gap: 1.7em;
+  align-items: center;
+  padding: 0 1.3em;
+  border-radius: 1em;
+}
+
+.layer--nav .layer__wire {
+  border: 0.12em dashed var(--text-tertiary);
+}
+
+.layer--nav :is(.layer__wire i, .layer__real strong):first-child {
+  margin-right: auto;
+}
+
+.layer--nav .layer__real {
+  border: 1px solid var(--border-strong);
+  background: color-mix(in srgb, var(--surface-3) 88%, transparent);
+  color: var(--text-secondary);
+}
+
+.agency strong {
+  color: var(--text-primary);
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 700;
+}
+
+.layer--nav strong {
+  font-size: 1.55em;
+}
+
+.agency em {
+  align-self: flex-start;
+  padding: 0.62em 1.25em;
+  border-radius: 99px;
+  background: var(--accent);
+  color: var(--text-on-accent);
+  font-style: normal;
+  font-weight: var(--weight-semibold);
+  line-height: 1.2;
+}
+
+.layer--nav em {
+  align-self: center;
+}
+
+/* --- hero --- */
+.layer--text .layer__sheet {
+  top: 26.5%;
+  left: 6.5%;
+  width: 45%;
+  height: 14em;
+}
+
+.layer--text :is(.layer__wire, .layer__real) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85em;
+}
+
+.layer--text .layer__wire {
+  gap: 0.95em;
+  padding-top: 0.4em;
+}
+
+.agency small {
+  color: var(--accent);
+  font-size: 1.05em;
+  font-weight: var(--weight-semibold);
+}
+
+.layer--text strong {
+  font-size: 2.7em;
+  letter-spacing: -0.01em;
+  line-height: 1.03;
+}
+
+.layer--text .layer__real strong + em {
+  margin-top: 0.35em;
+}
+
+.layer--art .layer__sheet {
+  top: 25.5%;
+  right: 6.5%;
+  width: 32%;
+  height: 47%;
+}
+
+.arch__sky {
+  fill: color-mix(in srgb, var(--accent) 42%, var(--surface-1));
+}
+
+.arch__sun,
+.arch__light {
+  fill: color-mix(in srgb, var(--accent) 22%, #fff);
+}
+
+.arch__hill {
+  fill: var(--accent);
+}
+
+.arch__near {
+  fill: color-mix(in srgb, var(--accent) 55%, #fff);
+}
+
+.arch__door {
+  fill: color-mix(in srgb, var(--accent) 28%, #0c0a0b);
+}
+
+/* --- services --- */
+.layer--cards .layer__sheet {
+  right: 4.5%;
+  bottom: 4.5%;
+  left: 4.5%;
+  height: 5.5em;
+}
+
+.layer--cards :is(.layer__wire, .layer__real) {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.2em;
+}
+
+.layer--cards .layer__wire b {
+  border-radius: 0.9em;
+  opacity: 0.9;
+}
+
+.layer--cards .layer__real b {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 1em 1.1em;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.9em;
+  background: var(--surface-3);
+  color: var(--text-primary);
+  font-size: 1.08em;
+  font-weight: var(--weight-semibold);
+}
+
+.layer--cards .layer__real b:first-child {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--text-on-accent);
+}
+
+.layer--cards .layer__real i {
+  width: 1.25em;
+  height: 1.25em;
+  border: 0.24em solid var(--accent);
+  border-radius: 50%;
+}
+
+.layer--cards .layer__real b:first-child i {
+  border-color: currentColor;
+}
+
+/* --- phone --- */
+.agency__phone {
+  position: absolute;
+  right: -1%;
+  bottom: -9%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7em;
+  width: 11.6em;
+  height: 23.4em;
+  overflow: hidden;
+  padding: 1.1em 1em 0;
+  border: 0.42em solid var(--text-primary);
+  border-radius: 1.9em;
+  background: var(--surface-1);
+  box-shadow: var(--shadow-lg);
+  opacity: 0;
+}
+
+.agency__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.agency__bar i {
+  width: 1.2em;
+  height: 0.75em;
+  border: solid var(--text-primary);
+  border-width: 0.14em 0;
+}
+
+.agency__phone small {
+  margin-top: 0.5em;
+  font-size: 0.72em;
+}
+
+.agency__title {
+  font-size: 1.62em;
+  line-height: 1.05;
+}
+
+.agency__phone em {
+  font-size: 0.8em;
+}
+
+.agency__phone svg {
+  flex: none;
+  width: 100%;
+  height: 11em;
+  margin-top: 0.4em;
+}
+
+@media (max-width: 759px), (max-aspect-ratio: 1/1) {
+  .agency {
+    --page: min(86vw, 72vh, 46rem);
+
+    top: 62%;
+    left: 50%;
+  }
+
+  .agency__phone {
+    right: -2%;
+  }
+}

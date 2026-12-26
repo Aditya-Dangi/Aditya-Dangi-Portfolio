@@ -323,9 +323,8 @@ export function HeroCube() {
       className={cn("cube", isReady && "is-ready", open && "is-open")}
       role="group"
       aria-label="The ASD logo as a cube that unfolds into a machine sorting trades"
-      onPointerLeave={onPointerLeave}
     >
-      <div className="cube__stage">
+      <div className="cube__stage" onPointerLeave={onPointerLeave}>
         <div
           ref={canvasRef}
           className="cube__canvas"

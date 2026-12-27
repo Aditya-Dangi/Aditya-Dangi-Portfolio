@@ -44,6 +44,17 @@ const CARDS = 72;
 const DESIGNS = 3;
 /** Where on the path the scanner stands. */
 const GATE = 0.5;
+/** How far a card slides up when it is pointed at. */
+const PULL = 0.46;
+/** The cards beside it move over by this many places, and those further on by less. */
+const SPREAD = 0.9;
+const SPREAD_OVER = 6;
+/**
+ * Where the row turns away from the visitor the cards lie in one line and would
+ * cut through each other. This much more space opens up there, this far around.
+ */
+const GAP = 2.1;
+const GAP_WIDTH = 0.026;
 const WHITE = new Color("#ffffff");
 const CARD_FONT = "600 58px Archivo, sans-serif";
 
@@ -370,16 +381,34 @@ export function createCardsScene(canvas, { stage }) {
   const heading = new Vector3();
   const toCamera = new Vector3();
   const lookAt = new Vector3();
-  /** Puts something on the path, turned part of the way towards the visitor. */
-  const ride = (object, u, turn = 0.62) => {
+  /** How much the row comes towards the visitor at `u`, or goes away below 0. */
+  const survey = (u) => {
     path.getPointAt(u, spot);
     path.getTangentAt(u, heading);
     toCamera.copy(camera.position).sub(spot).normalize();
-    if (heading.dot(toCamera) < 0) heading.negate();
+    return heading.dot(toCamera);
+  };
+  /** Puts something on the path, turned part of the way towards the visitor. */
+  const ride = (object, u, turn = 0.62) => {
+    // Changes sides little by little where the row turns away.
+    heading.multiplyScalar(clamp(survey(u) / 0.35, -1, 1) * (1 - turn)).addScaledVector(toCamera, turn);
     object.position.copy(spot);
     object.up.set(0.12, 1, 0);
-    object.lookAt(lookAt.copy(spot).add(heading.lerp(toCamera, turn).normalize()));
+    object.lookAt(lookAt.copy(spot).add(heading.normalize()));
   };
+  /** Where the row turns away; it depends on how far away the visitor is. */
+  let bend = GATE;
+  const findBend = () => {
+    let [near, far] = [0.4, 0.6];
+    for (let i = 0; i < 16; i += 1) {
+      bend = (near + far) / 2;
+      if (survey(bend) > 0) near = bend;
+      else far = bend;
+    }
+  };
+  /** Opens the row up around the bend, and leaves its far ends where they are. */
+  const openUp = (u) =>
+    u + GAP * GAP_WIDTH * Math.tanh((u - bend) / GAP_WIDTH) * (1 - (2 * u - 1) ** 4);
 
   /* ---- theme -------------------------------------------------------------- */
   let theme;
@@ -428,6 +457,32 @@ export function createCardsScene(canvas, { stage }) {
   const aim = new Vector2();
   const color = new Color();
   const lift = new Float32Array(CARDS);
+  const shift = new Float32Array(CARDS);
+  // The cards where they would be if nobody pointed at them. What the pointer is
+  // on is found here: a card that moves out from under it must not lose it.
+  const resting = stream.map((_, design) => {
+    const mesh = new InstancedMesh(new PlaneGeometry(WIDTH, HEIGHT), undefined, CARDS / DESIGNS);
+    mesh.userData.design = design;
+    mesh.matrixAutoUpdate = false;
+    return mesh;
+  });
+  const cardAt = (meshes) => {
+    const [hit] = ray.intersectObjects(meshes);
+    // Cards further back have faded into the fog.
+    return hit && hit.distance < 17 ? hit.instanceId * DESIGNS + hit.object.userData.design : -1;
+  };
+  /** Makes room on both sides of a card that is pulled out. */
+  const spread = () => {
+    shift.fill(0);
+    lift.forEach((amount, i) => {
+      if (amount < 0.002) return;
+      for (let k = 1; k < SPREAD_OVER * 4; k += 1) {
+        const by = (amount * SPREAD * Math.exp(-(k - 1) / SPREAD_OVER)) / CARDS;
+        shift[(i + k) % CARDS] += by;
+        shift[(i - k + CARDS) % CARDS] -= by;
+      }
+    });
+  };
   const lean = { x: 0, y: 0 };
   let flow = 0;
   let hovered = -1;
@@ -467,6 +522,7 @@ export function createCardsScene(canvas, { stage }) {
       camera.aspect = w / h;
       camera.position.z = stacked ? 12.5 : 9;
       camera.updateProjectionMatrix();
+      findBend();
     },
     refreshTheme,
     draw(p, dt, time, pointer) {
@@ -485,17 +541,28 @@ export function createCardsScene(canvas, { stage }) {
       scene.fog.near = (isStacked ? 13 : 9) - out * 1.5;
       scene.fog.far = (isStacked ? 27 : 23) - out * 4;
 
+      const canPoint = Boolean(pointer) && p < 0.24;
       for (let i = 0; i < CARDS; i += 1) {
-        const u = (i / CARDS + flow + p * 0.12) % 1;
+        lift[i] += ((hovered === i ? 1 : 0) - lift[i]) * Math.min(1, dt * 9);
+      }
+      spread();
+      for (let i = 0; i < CARDS; i += 1) {
+        const place = (i / CARDS + flow + p * 0.12) % 1;
+        // Both ends of the path are far away in the fog.
+        const u = clamp(openUp(clamp(place + shift[i])));
         const set = stream[i % DESIGNS];
         const slot = Math.floor(i / DESIGNS);
-        lift[i] += ((hovered === i ? 1 : 0) - lift[i]) * Math.min(1, dt * 11);
-        ride(card, u);
-        if (lift[i] > 0.002) {
-          card.translateZ(lift[i] * 0.55);
-          card.translateY(lift[i] * 0.42);
+        if (canPoint) {
+          ride(card, clamp(openUp(place)));
+          card.updateMatrix();
+          resting[i % DESIGNS].setMatrixAt(slot, card.matrix);
         }
-        card.scale.setScalar(1 + lift[i] * 0.12);
+        ride(card, u);
+        // Only along its own plane, or it would cut through the cards around it,
+        // and not inside the scanner, which has no room above it.
+        if (lift[i] > 0.002) {
+          card.translateY(lift[i] * PULL * ramp(Math.abs(u - GATE), 0.012, 0.045));
+        }
         card.updateMatrix();
         set.fronts.setMatrixAt(slot, card.matrix);
         set.bodies.setMatrixAt(slot, card.matrix);
@@ -536,15 +603,17 @@ export function createCardsScene(canvas, { stage }) {
       shackle.position.y = 0.19 + 0.13 * (1 - ramp(p, 0.83, 0.87));
       scene.updateMatrixWorld();
 
+      const before = hovered;
       hovered = -1;
-      if (pointer && p < 0.24) {
+      if (canPoint) {
         aim.set((pointer[0] / size.w) * 2 - 1, 1 - (pointer[1] / size.h) * 2);
         ray.setFromCamera(aim, camera);
-        const [hit] = ray.intersectObjects(fronts);
-        // Cards further back have faded into the fog.
-        if (hit && hit.distance < 17) {
-          hovered = hit.instanceId * DESIGNS + hit.object.userData.design;
-        }
+        resting.forEach((mesh) => {
+          mesh.matrixWorld.copy(root.matrixWorld);
+          mesh.boundingSphere = null;
+        });
+        // It keeps the pointer for as long as it is seen under it.
+        hovered = before >= 0 && cardAt(fronts) === before ? before : cardAt(resting);
       }
       showPayment();
 
@@ -577,6 +646,11 @@ export function createCardsScene(canvas, { stage }) {
       stream.forEach((set) => {
         set.fronts.dispose();
         set.bodies.dispose();
+      });
+      resting.forEach((mesh) => {
+        mesh.geometry.dispose();
+        mesh.material.dispose();
+        mesh.dispose();
       });
       arts.forEach(({ texture }) => texture.dispose());
       chrome.matcap.dispose();

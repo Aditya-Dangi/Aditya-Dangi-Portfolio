@@ -906,20 +906,3 @@
 .empty-state__action {
   margin-top: var(--space-3);
 }
-
-/* --- CountUp: the finished text keeps the width while the count runs on top --- */
-.count-up {
-  position: relative;
-  display: inline-block;
-  font-variant-numeric: tabular-nums;
-}
-
-.count-up__final {
-  opacity: 0;
-}
-
-.count-up__now {
-  position: absolute;
-  inset: 0;
-  white-space: nowrap;
-}

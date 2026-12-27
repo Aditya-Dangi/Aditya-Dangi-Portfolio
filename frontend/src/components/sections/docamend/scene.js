@@ -38,6 +38,9 @@ const MARKS = { proof: "#fde047", old: "#fca5a5", new: "#86efac" };
 const WHITE = new Color("#ffffff");
 const CAMERA_Z = 10;
 const FOV = 30;
+/** How close the first page of the row comes, and how far away the last one is. */
+const ROW_NEAR = 1.4;
+const ROW_FAR = -6.2;
 /** Places of the two agreements among the crowd. */
 const NEW_PAGE = 0.36;
 const OLD_PAGE = 0.62;
@@ -56,7 +59,7 @@ const ease = (a, b, x) => {
 
 /**
  * Where things sit, as fractions of the screen: [x, y] of a centre, and the
- * height of a page. Portrait screens keep the lower part free for the text.
+ * height of a page. See `aboveWords` for screens with the text below the pages.
  */
 const LANDSCAPE = {
   ring: [0.5, 0.52],
@@ -66,21 +69,51 @@ const LANDSCAPE = {
   old: [0.55, 0.54, 0.63],
   new: [0.825, 0.54, 0.63],
 };
-const PORTRAIT = {
-  ring: [0.5, 0.45],
-  pile: [0.5, 0.33, 0.3],
-  queue: [0.46, 0.34, 0.24],
-  proof: [0.5, 0.3, 0.4],
-  old: [0.265, 0.3, 0.29],
-  new: [0.735, 0.3, 0.29],
-};
-
 /** Below this shape (width over height) landscape pages shrink, or they would overlap. */
 const ROOMY = 1.68;
 const fitted = (places, amount) =>
   Object.fromEntries(
     Object.entries(places).map(([name, [x, y, height]]) => [name, [x, y, height * Math.min(1, amount)]])
   );
+
+/* The same places where the words are below the pages, as in docamend.css. */
+const HEADER = 64;
+const PAGE_GAP = 14;
+/** The row and the pile were drawn at these sizes; bigger ones spread out more. */
+const ROW_SIZE = 0.24;
+const PILE_SIZE = 0.3;
+const isStacked = (w, h) => w / h <= 1.05 || (w < 1024 && w / h < 1.35);
+
+/**
+ * Pages grow and shrink with the width of the screen, for as long as there is
+ * room for them between the header and the words of their own step.
+ */
+const aboveWords = (stage, w, h) => {
+  const steps = stage.querySelectorAll(".docamend__step");
+  /**
+   * @param {number} step whose words are below
+   * @param {number} byWidth height of a page, in widths of the screen
+   * @param {number} [tall] height of everything there is to see, in pages
+   * @param {number} [low] how far the middle of that is below the given point, in pages
+   */
+  const place = (step, byWidth, tall = 1.04, low = 0) => {
+    const top = HEADER + PAGE_GAP;
+    const room = (steps[step]?.offsetTop ?? h / 2) - PAGE_GAP - top;
+    const height = Math.max(0.16 * h, Math.min(byWidth * w, room / tall));
+    return [(top + room / 2 - low * height) / h, height / h];
+  };
+  const [pairY, pairHeight] = place(4, 0.64);
+  // Side by side, and not further apart than they need to be.
+  const beside = (pairHeight * h) / PAGE_RATIO / w / 2 + 0.01;
+  return {
+    ring: [0.5, 0.45],
+    pile: [0.5, ...place(1, 0.67, 1.36, 0.08)],
+    queue: [0.46, ...place(2, 0.54, 1.95, 0.2)],
+    proof: [0.5, ...place(3, 1.1)],
+    old: [0.5 - beside, pairY, pairHeight],
+    new: [0.5 + beside, pairY, pairHeight],
+  };
+};
 
 const vertexShader = /* glsl */ `
   #ifdef CROWD
@@ -255,6 +288,29 @@ export function createDocamendScene(canvas, { stage, light = false, onLayout }) 
     return (value - Math.floor(value)) * 2 - 1;
   };
 
+  /** How wide things spread. */
+  let wide = 1;
+  /** Where the row of pages begins, so that the first one is all on the screen. */
+  let rowStart = 0;
+  let rowEnd = 0;
+  let rowGrowth = 1;
+  let pileGrowth = 1;
+  const findRow = (stacked) => {
+    wide = Math.min(1.15, Math.max(0.42, camera.aspect / 1.8));
+    const [x, , height] = places.queue;
+    const edge = (CAMERA_Z - ROW_NEAR) * tan * camera.aspect;
+    const middle = (x * 2 - 1) * CAMERA_Z * tan * camera.aspect;
+    const page = scaleFor(height);
+    rowStart = 0.5 * page - 0.94 * edge - middle;
+    rowEnd = 0.8 * (CAMERA_Z - ROW_FAR) * tan * camera.aspect - 0.45 * page - middle;
+    if (!stacked) {
+      rowStart = Math.max(-2.1 * wide, rowStart);
+      rowEnd = 2.5 * wide;
+    }
+    rowGrowth = stacked ? height / ROW_SIZE : 1;
+    pileGrowth = stacked ? places.pile[2] / PILE_SIZE : 1;
+  };
+
   const euler = new Euler();
   const pose = { position: new Vector3(), turn: new Quaternion(), scale: 1, bend: 0, dim: 0, glow: 0 };
   const target = new Vector3();
@@ -271,7 +327,6 @@ export function createDocamendScene(canvas, { stage, light = false, onLayout }) 
 
   /** Pose of the page at `k` (0 to 1) through the document. */
   const poseCrowd = (i, k, p, time) => {
-    const wide = Math.min(1.15, Math.max(0.42, camera.aspect / 1.8));
     const ring = (spread) => {
       const angle = k * Math.PI * 2 * 5.17 + time * 0.09 + scatter(i, 1) * 0.3;
       const near = Math.sin(angle);
@@ -304,7 +359,7 @@ export function createDocamendScene(canvas, { stage, light = false, onLayout }) 
     const gathered = ease(0.07 + late * 0.6, 0.14 + late * 0.6, p);
     if (gathered > 0) {
       normal.set(0, 0, 1).applyQuaternion(PILE_TURN);
-      at(target, places.pile).addScaledVector(normal, (0.5 - k) * 1.35);
+      at(target, places.pile).addScaledVector(normal, (0.5 - k) * 1.35 * pileGrowth);
       turn.setFromEuler(euler.set(0, 0, scatter(i, 8) * 0.035)).premultiply(PILE_TURN);
       blend(gathered, { scale: scaleFor(places.pile[2]) });
       pose.position.y += Math.sin(gathered * Math.PI) * 0.9;
@@ -318,9 +373,9 @@ export function createDocamendScene(canvas, { stage, light = false, onLayout }) 
       const seen = Math.exp(-(((k - scan) / 0.045) ** 2));
       const waiting = ease(0.51, 0.58, p);
       at(target, places.queue);
-      target.x += mix(-2.1, 2.5, k) * wide + waiting * 0.9 * wide;
-      target.y += mix(-0.62, 0.95, k) + seen * 0.46 + waiting * 0.3;
-      target.z = mix(1.4, -6.2, k) - waiting * 3.4;
+      target.x += mix(rowStart, rowEnd, k) + waiting * 0.9 * wide;
+      target.y += (mix(-0.62, 0.95, k) + seen * 0.46 + waiting * 0.3) * rowGrowth;
+      target.z = mix(ROW_NEAR, ROW_FAR, k) - waiting * 3.4;
       turn.setFromEuler(euler.set(0.04, -0.52, 0.02));
       blend(stood, { scale: scaleFor(places.queue[2]), dim: mix(k * 0.62, 0.86, waiting) });
       pose.glow = seen * stood;
@@ -456,9 +511,11 @@ export function createDocamendScene(canvas, { stage, light = false, onLayout }) 
       warmUp(renderer, scene, camera, [crowdMap, ...agreements.map(({ texture }) => texture)]),
     resize(w, h) {
       Object.assign(size, { w, h });
-      places = w / h > 1.05 ? fitted(LANDSCAPE, w / h / ROOMY) : PORTRAIT;
+      const stacked = isStacked(w, h);
+      places = stacked ? aboveWords(stage, w, h) : fitted(LANDSCAPE, w / h / ROOMY);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
+      findRow(stacked);
       fitCanvas();
       if (!loop.running) draw(0);
     },

@@ -22,6 +22,9 @@ const SHELLS = [
   { radius: 0.41, tilt: 1.02, roll: 0.72, speed: -0.05, share: 12 },
   { radius: 0.37, tilt: 1.08, roll: -0.86, speed: 0.06, share: 10 },
 ];
+/** On a small stage the same turn covers fewer pixels, so it has to be quicker to be seen. */
+const SMALL = 480;
+const SMALL_HURRY = 2.8;
 const TURN = Math.PI * 2;
 /** Seconds between two lights that travel on their own, and how long one takes. */
 const SIGNAL_EVERY = 0.62;
@@ -661,9 +664,10 @@ export function createOrbitScene({ stage, back, front, hub, items, isStill, onRe
       const grown = isStill ? 1 : clamp((time - started) / 1.7);
       calm += ((chosen ? 1 : 0) - calm) * (isStill ? 1 : 1 - Math.exp(-dt * 8));
       const pace = dt * (1 - calm * 0.94);
-      turned.main += MAIN.speed * pace;
+      const hurry = S < SMALL ? SMALL_HURRY : 1;
+      turned.main += MAIN.speed * pace * hurry;
       SHELLS.forEach(({ speed }, i) => {
-        turned.shells[i] += speed * pace;
+        turned.shells[i] += speed * pace * hurry;
       });
       spin += spinPace * pace;
       spinPace *= Math.exp(-dt * 1.5);

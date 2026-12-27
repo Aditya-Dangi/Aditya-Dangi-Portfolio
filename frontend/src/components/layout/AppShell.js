@@ -15,6 +15,7 @@ import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { watchViewportShift } from "../../lib/viewportShift";
 import { sectionIds } from "../../config/navigation";
 import { TopBar } from "./TopBar";
+import { AutoScroll } from "./AutoScroll";
 import { BackToTop } from "./BackToTop";
 import "./layout.css";
 
@@ -136,6 +137,7 @@ export function AppShell({ children, footer }) {
         </Suspense>
 
         <BackToTop />
+        <AutoScroll />
       </div>
     </AppShellContext.Provider>
   );

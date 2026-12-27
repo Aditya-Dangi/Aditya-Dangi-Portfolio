@@ -80,10 +80,10 @@ export function DocamendShowcase() {
         // The change itself is tied old to new; the rest starts at the answer.
         if (id !== "new") {
           const pill = pillRefs.current[id].getBoundingClientRect();
-          isBeside = toX > pill.right - bounds.left;
+          const above = pillRefs.current[id].closest(".docamend__step").getBoundingClientRect().top - 10;
+          isBeside = toX > pill.right - bounds.left && toY > above - bounds.top;
           fromX = (isBeside ? pill.right : pill.left + pill.width / 2) - bounds.left;
           // With the page above the text, start over the heading, not across it.
-          const above = pillRefs.current[id].closest(".docamend__step").getBoundingClientRect().top - 10;
           fromY = (isBeside ? pill.top + pill.height / 2 : above) - bounds.top;
         }
         const bend = isBeside ? (toX - fromX) * 0.5 : 0;

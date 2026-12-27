@@ -9,7 +9,6 @@ export { Card } from "./Card";
 export { Badge, Kbd } from "./Badge";
 export { Dialog } from "./Dialog";
 export { EmptyState } from "./EmptyState";
-export { CountUp } from "./CountUp";
 export { KineticText } from "./KineticText";
 export { Magnetic } from "./Magnetic";
 export { Menu } from "./Menu";

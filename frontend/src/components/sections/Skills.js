@@ -39,7 +39,7 @@ export function Skills() {
       <Section
         id="skills"
         title="Skills"
-        description="Hover a technology to see what it connects to, or open it to see how I've used it."
+        description="Pick a technology to see what it connects to and how I've used it."
       >
         <div ref={ref} className="skills">
           <div className="skills__orbit">

@@ -1,48 +1,41 @@
 import React from "react";
 import { experience } from "../../data/portfolio";
-import { CountUp, Reveal } from "../ui";
-import { Section } from "./Section";
+import { Reveal } from "../ui";
+import { TradeStory } from "./TradeStory";
 
-/**
- * Each role is a ledger: the figure that matters on the left, what it stands
- * for on the right. The role itself stays pinned beside the entries.
- */
+/** The role in a few words, then its results as a scene driven by scrolling. */
 export function Experience() {
   return (
-    <Section
-      id="experience"
-      title="Experience"
-      description="Banking workflows, maintainable frontend architecture, API integration, and release ownership."
-    >
-      {experience.map((job) => (
-        <article className="job" key={job.company}>
-          <header className="job__header">
-            <h3 className="job__company">{job.company}</h3>
-            <p className="job__role">{job.role}</p>
-            <p className="job__meta">
-              {job.period}
-              <br />
-              {job.location}
-            </p>
-            <p className="job__context">{job.context}</p>
-          </header>
-
-          <ul className="ledger">
-            {job.impact.map((entry) => (
-              <li key={entry.text}>
-                <Reveal direction="fade" className="ledger__row">
-                  <p className="ledger__figure">
-                    <CountUp className="ledger__value" value={entry.figure} />
-                    <span className="ledger__unit">{entry.unit}</span>
-                  </p>
-                  <p className="ledger__text">{entry.text}</p>
-                </Reveal>
-              </li>
-            ))}
-          </ul>
-        </article>
+    <section id="experience" aria-labelledby="experience-title">
+      {experience.map((job, index) => (
+        <React.Fragment key={job.company}>
+          <div className="section job">
+            {index === 0 && (
+              <Reveal direction="up">
+                <h2 id="experience-title" className="section__title">
+                  Experience
+                </h2>
+                <p className="section__description">
+                  Banking workflows, maintainable frontend architecture, API integration, and
+                  release ownership.
+                </p>
+              </Reveal>
+            )}
+            <Reveal className="job__header" direction="up">
+              <h3 className="job__company">{job.company}</h3>
+              <p className="job__role">{job.role}</p>
+              <p className="job__meta">
+                {job.period}
+                <br />
+                {job.location}
+              </p>
+              <p className="job__context">{job.context}</p>
+            </Reveal>
+          </div>
+          <TradeStory company={job.company} impact={job.impact} />
+        </React.Fragment>
       ))}
-    </Section>
+    </section>
   );
 }
 

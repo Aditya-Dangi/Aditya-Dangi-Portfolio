@@ -31,7 +31,7 @@ const SPARE = { mouse: 6, touch: 12 };
  */
 export function TechOrbit({ category, highlighted, onHover, onOpen }) {
   const reduceMotion = usePrefersReducedMotion();
-  const canDrag = useMediaQuery("(hover: hover) and (pointer: fine)");
+  const canHover = useMediaQuery("(hover: hover) and (pointer: fine)");
   const stageRef = useRef(null);
   const backRef = useRef(null);
   const frontRef = useRef(null);
@@ -129,17 +129,20 @@ export function TechOrbit({ category, highlighted, onHover, onOpen }) {
     }
   };
 
-  /* --- turning it by hand, with a mouse only: a finger scrolls the page --- */
+  /* --- turning it by hand. A finger that moves up or down scrolls the page:
+     see touch-action in sections.css --- */
   const onPointerDown = (event) => {
-    if (!canDrag || event.pointerType !== "mouse" || event.button !== 0) return;
+    if (reduceMotion || !event.isPrimary || event.button !== 0) return;
     drag.current = { x: event.clientX, from: event.clientX, at: event.timeStamp, moved: false };
   };
   const onPointerMove = (event) => {
-    if (event.pointerType !== "mouse") return;
-    if (!drag.current?.moved) pointAt(technologyAt(event));
+    const isMouse = event.pointerType === "mouse";
+    if (isMouse && !drag.current?.moved) pointAt(technologyAt(event));
     if (reduceMotion) return;
     const { left, top, width } = stageRef.current.getBoundingClientRect();
-    scene.current?.lookAt([(event.clientX - left) / width - 0.5, (event.clientY - top) / width - 0.5]);
+    if (isMouse) {
+      scene.current?.lookAt([(event.clientX - left) / width - 0.5, (event.clientY - top) / width - 0.5]);
+    }
     const held = drag.current;
     if (!held) return;
     if (!event.buttons) {
@@ -173,12 +176,16 @@ export function TechOrbit({ category, highlighted, onHover, onOpen }) {
         ref={stageRef}
         className={cn(
           "techorbit__stage",
-          canDrag && !reduceMotion && "is-loose",
+          !reduceMotion && "is-loose",
           highlighted && heldHere.current && "is-pointing"
         )}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerLeave={onPointerLeave}
+        // The browser has taken over, to scroll the page.
+        onPointerCancel={() => {
+          drag.current = null;
+        }}
         // The click that ends a turn must not open anything.
         onClickCapture={(event) => {
           if (drag.current?.moved) event.stopPropagation();
@@ -235,9 +242,9 @@ export function TechOrbit({ category, highlighted, onHover, onOpen }) {
           </p>
         ) : (
           <p className="techorbit__caption-hint">
-            {canDrag
+            {canHover
               ? "Point at a technology to see what it connects to, or drag to turn it."
-              : "Select a technology to see how I've used it."}
+              : "Swipe to turn it, or tap one to open it."}
           </p>
         )}
       </div>

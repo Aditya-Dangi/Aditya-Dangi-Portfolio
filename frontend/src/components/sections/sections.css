@@ -334,14 +334,10 @@
    ---------------------------------------------------------------------- */
 .job {
   display: grid;
-  grid-template-columns: minmax(0, 0.42fr) minmax(0, 1fr);
-  gap: clamp(var(--space-8), 6vw, var(--space-24));
-  align-items: start;
-}
-
-.job__header {
-  position: sticky;
-  top: calc(var(--header-h) + var(--space-8));
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.62fr);
+  gap: var(--space-10) clamp(var(--space-8), 6vw, var(--space-24));
+  align-items: end;
+  padding-bottom: clamp(var(--space-10), 5vw, var(--space-20));
 }
 
 .job__company {
@@ -361,67 +357,9 @@
 }
 
 .job__context {
-  max-width: 22rem;
+  max-width: 26rem;
   margin-top: var(--space-4);
   color: var(--text-secondary);
-}
-
-/* One rule per entry, drawn in as the row arrives. */
-.ledger__row {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
-  gap: var(--space-4) clamp(var(--space-6), 3vw, var(--space-12));
-  align-items: baseline;
-  padding: clamp(var(--space-6), 2.6vw, var(--space-10)) 0;
-}
-
-.ledger__row::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: 1px;
-  background: var(--border-strong);
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 1000ms var(--ease-out);
-}
-
-.ledger__row.is-visible::before {
-  transform: none;
-}
-
-.ledger__figure {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.ledger__value {
-  font-size: clamp(2.75rem, 1.4rem + 4.4vw, 5.25rem);
-  font-variant-numeric: tabular-nums;
-  font-variation-settings: "wdth" 88, "wght" 640;
-  letter-spacing: var(--tracking-tighter);
-  line-height: 0.9;
-  white-space: nowrap;
-  transition: font-variation-settings var(--duration-slower) var(--ease-out),
-    color var(--duration-slow) var(--ease-out);
-}
-
-.ledger__unit {
-  color: var(--text-tertiary);
-  font-size: var(--text-sm);
-}
-
-.ledger__text {
-  color: var(--text-secondary);
-}
-
-@media (hover: hover) {
-  .ledger__row:hover .ledger__value {
-    color: var(--accent);
-    font-variation-settings: "wdth" 118, "wght" 760;
-  }
 }
 
 /* -------------------------------------------------------------------------
@@ -576,6 +514,8 @@
 
 .techorbit__stage.is-loose {
   cursor: grab;
+  /* A finger turns it sideways, and still scrolls the page up and down. */
+  touch-action: pan-y pinch-zoom;
 }
 
 .techorbit__stage.is-loose:active {
@@ -1406,7 +1346,6 @@
     justify-self: center;
   }
 
-  .job__header,
   .skills__orbit {
     position: static;
     height: auto;
@@ -1456,8 +1395,7 @@
     color: var(--text-primary);
   }
 
-  .strengths,
-  .ledger__row {
+  .strengths {
     grid-template-columns: minmax(0, 1fr);
   }
 

@@ -34,7 +34,7 @@ import { createTiles } from "./tiles";
 const COUNT = 100;
 /** When the tiles move from one game to the next. */
 const CHANGES = [
-  [0.16, 0.25],
+  [0.108, 0.25],
   [0.385, 0.475],
   [0.6, 0.7],
 ];
@@ -54,9 +54,22 @@ const TILTS = [
 const MOVES = [4, 1, 0, 8, 3, 5, 6];
 const WINNERS = [0, 3, 6];
 const moveOf = Array.from({ length: 9 }, (_, box) => MOVES.indexOf(box));
-/** When a move is made; the first three are already there. */
-const moveAt = (move) => (move - 2) * 0.02;
-const WON = 0.1;
+/** When a move is made; the first two are already there. */
+const moveAt = (move) => (move - 2) * 0.0175;
+/**
+ * A mark is drawn tile by tile, as with a pen: an X in two strokes, an O once
+ * around. The next move starts before the last one ends, so that something
+ * moves however slowly the page is scrolled.
+ */
+const STROKES = {
+  cross: [0, 4, 8, 2, 6],
+  ring: [1, 2, 5, 8, 7, 6, 3, 0],
+};
+const DRAWN_IN = 0.013;
+const TILE_IN = 0.013;
+/** When the winning line rises, box by box, and how long that takes. */
+const WON = 0.09;
+const WON_IN = 0.03;
 
 /* ---- Sudoku ---- */
 const SOLUTION = "534678912672195348198342567859761423426853791713924856961537284287419635345286179";
@@ -64,7 +77,7 @@ const GIVEN = "53..7....6..195....98....6.8...6...34..8.3..17...2...6.6....28...
 const blanks = [...GIVEN].flatMap((digit, i) => (digit === "." ? [i] : []));
 /** When each empty square is filled in, in a mixed order. */
 const filledAt = new Map(
-  shuffle(blanks, createRandom(12)).map((i, k) => [i, 0.26 + (k / blanks.length) * 0.11])
+  shuffle(blanks, createRandom(12)).map((i, k) => [i, 0.238 + (k / blanks.length) * 0.132])
 );
 
 /* ---- Memory: 12 pairs ---- */
@@ -444,13 +457,20 @@ export function createGamesScene(canvas) {
       const move = moveOf[box];
       if (move < 0) return;
       const isCross = move % 2 === 0;
-      const isMark = isCross ? Math.abs(right) === Math.abs(down) : Boolean(right || down);
-      if (!isMark) return;
-      const t = ramp(p, moveAt(move), moveAt(move) + 0.022);
-      const won = ramp(p, WON, WON + 0.02);
-      const isWinner = WINNERS.includes(box);
-      out.z = inner * (0.28 * t + (isWinner ? 0.35 * won : 0));
-      out.color.lerp(isCross ? colors.accent : colors.strong, t * (isWinner ? 1 : 1 - won * 0.7));
+      const stroke = isCross ? STROKES.cross : STROKES.ring;
+      const order = stroke.indexOf((down + 1) * 3 + right + 1);
+      if (order < 0) return;
+      const from = moveAt(move) + (order / (stroke.length - 1)) * DRAWN_IN;
+      const t = move < 2 ? 1 : ramp(p, from, from + TILE_IN);
+      const line = WINNERS.indexOf(box);
+      const isWinner = line >= 0;
+      const start = WON + (isWinner ? line * 0.006 : 0);
+      const won = ramp(p, start, start + WON_IN);
+      out.z = inner * (0.28 * t + Math.sin(t * Math.PI) * 0.5 + (isWinner ? 0.5 * won : 0));
+      // Each tile turns over to its colour.
+      out.turnX = flip(t === 1 ? 0 : t);
+      if (t < 0.5) return;
+      out.color.lerp(isCross ? colors.accent : colors.strong, isWinner ? 1 : 1 - won * 0.7);
     },
     (i, p, out) => {
       if (i > 80) {
@@ -541,7 +561,7 @@ export function createGamesScene(canvas) {
   const before = blank();
   const after = blank();
   const reset = (out) => {
-    Object.assign(out, { x: 0, y: 0, z: 0, scale: 0, turnY: 0, glyph: BLANK });
+    Object.assign(out, { x: 0, y: 0, z: 0, scale: 0, turnX: 0, turnY: 0, glyph: BLANK });
     out.color.copy(colors.plain);
     out.ink.copy(colors.ink);
     return out;
@@ -549,6 +569,11 @@ export function createGamesScene(canvas) {
 
   const random = createRandom(8);
   const delay = Array.from({ length: COUNT }, random);
+  /** The winning line is the last to leave the first board. */
+  const leaving = delay.map((value, i) => {
+    const box = Math.floor(i / 27) * 3 + Math.floor((i % 9) / 3);
+    return WINNERS.includes(box) ? 0.6 + value * 0.4 : value * 0.6;
+  });
   const tilt = new Vector3();
   const lean = { x: 0, y: 0 };
 
@@ -646,16 +671,17 @@ export function createGamesScene(canvas) {
         const isHot = game === 1 && hovered === i;
         lift[i] += ((isHot ? 1 : 0) - lift[i]) * Math.min(1, dt * 12);
         before.z += lift[i] * board * 0.035;
-        let turnX = 0;
+        let { turnX } = before;
         if (t) {
-          const k = ramp(t, delay[i] * 0.35, 0.65 + delay[i] * 0.35);
+          const wait = (game ? delay : leaving)[i] * 0.35;
+          const k = ramp(t, wait, 0.65 + wait);
           place[next](i, p, reset(after));
           before.x = mix(before.x, after.x, k);
           before.y = mix(before.y, after.y, k);
           before.z = mix(before.z, after.z, k) + Math.sin(k * Math.PI) * board * (0.12 + delay[i] * 0.2);
           before.scale = mix(before.scale, after.scale, k);
           before.turnY = mix(before.turnY, after.turnY, k);
-          turnX = flip(k === 1 ? 0 : k);
+          turnX += flip(k === 1 ? 0 : k);
           if (k >= 0.5) {
             before.glyph = after.glyph;
             before.color.copy(after.color);

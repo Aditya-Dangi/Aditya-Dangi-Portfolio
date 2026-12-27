@@ -44,6 +44,7 @@ const KEEP_WITHIN = "450% 0px";
  * @param {() => Promise<Function>} props.load must keep its identity between renders
  * @param {"h2" | "h3" | "h4"} [props.heading]
  * @param {boolean} [props.isShort] less scrolling from start to end
+ * @param {boolean} [props.isLong] more of it
  * @param {string} [props.meta] a few words after the first kicker
  * @param {React.ReactNode} [props.lead] below the text of the first step
  * @param {React.ReactNode} [props.closing] a last step, once the picture has finished
@@ -57,6 +58,7 @@ export function ScrollStory({
   heading: Heading = "h3",
   stillPicture = false,
   isShort = false,
+  isLong = false,
   meta,
   lead,
   closing,
@@ -280,6 +282,7 @@ export function ScrollStory({
       className={cn(
         "story",
         isShort && "story--short",
+        isLong && "story--long",
         hasClosing && "story--closing",
         isUnder && "story--under",
         isOver && "story--over",

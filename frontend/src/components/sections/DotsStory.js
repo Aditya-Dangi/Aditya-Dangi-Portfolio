@@ -4,16 +4,16 @@ import { ScrollStory } from "./story/ScrollStory";
 const steps = [
   {
     at: 0,
-    title: "500+ problems solved",
-    text: "On LeetCode and Code 360, with a 100-day streak. Here is one dot for each of the first 500.",
+    title: "Problems solved",
+    text: "On LeetCode and Code 360, with a 100-day streak. Keep scrolling and the dots solve three more.",
   },
   {
-    at: 0.2,
+    at: 0.28,
     title: "Sorting",
     text: "The columns swap places until they are in order.",
   },
   {
-    at: 0.53,
+    at: 0.575,
     title: "Trees",
     text: (
       <>
@@ -23,7 +23,7 @@ const steps = [
     ),
   },
   {
-    at: 0.76,
+    at: 0.785,
     title: "Shortest path",
     text: (
       <>
@@ -36,15 +36,16 @@ const steps = [
 
 const load = () => import("./story/dotsScene").then((module) => module.createDotsScene);
 
-/** The 500 solved problems as 500 dots, which then solve three of their own. */
+/** The solved problems: dots that count to 500+, and then solve three of their own. */
 export function DotsStory() {
   return (
     <ScrollStory
-      label="500 solved problems, one dot each"
+      label="More than 500 solved problems"
       heading="h2"
       steps={steps}
       load={load}
       stillPicture
+      isLong
     >
       <p className="story__label story__label--note" data-note aria-hidden="true" />
     </ScrollStory>

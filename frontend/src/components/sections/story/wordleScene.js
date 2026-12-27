@@ -11,64 +11,31 @@ import {
   WebGLRenderer,
 } from "three";
 import { clamp, mix, ramp, whenFontReady } from "./motion";
-import { addLights, aimCamera, createTip, readColors } from "./pieces";
+import { addLights, aimCamera, createTip, freeArea, readColors } from "./pieces";
 import { createTiles } from "./tiles";
+import { GUESSES, MODES, WALLS, chance } from "./wordleModes";
 
 /**
  * A wall of letters that gives up one board, plays a game on it, and splits
- * into the 13 game modes. The modes that use several boards have as many here,
- * so there are 19 boards of 30 tiles, which is just enough for the wall.
+ * into the 13 game modes. Each mode is a card on the page behind the canvas;
+ * the tiles fly out to it and make its picture.
  */
 
-/** The modes of the game, and how many boards each one uses. */
-const MODES = [
-  ["Classic", "The standard game", 1],
-  ["Daily Challenge", "One shared puzzle a day", 1],
-  ["Endless", "Keep solving until you lose", 1],
-  ["Blitz", "As many words as you can in time", 1],
-  ["Time Attack", "One word, your best time", 1],
-  ["Survival", "Every win raises the difficulty", 1],
-  ["Marathon", "10 words back to back", 1],
-  ["Sudden Death", "One wrong guess ends the run", 1],
-  ["Double Word", "Two boards at once", 2],
-  ["Triple Word", "Three boards at once", 3],
-  ["Quad Word", "Four boards at once", 4],
-  ["Reverse Mode", "You think of a word, it guesses", 1],
-  ["Custom Challenge", "Combine your own rules", 1],
-];
-/** How many modes stand in each row. */
-const WIDE = [4, 5, 4];
-const TALL = [3, 2, 3, 2, 3];
-/** Where the boards of one mode go, in halves of its place. */
-const PARTS = {
-  1: [[0, 0]],
-  2: [[-1, 0], [1, 0]],
-  3: [[-1, 1], [1, 1], [0, -1]],
-  4: [[-1, 1], [1, 1], [-1, -1], [1, -1]],
-};
-
-/** 2 is the right place, 1 the wrong place, 0 not in the word. */
-const GUESSES = [
-  ["TRADE", "00002"],
-  ["SLOPE", "21102"],
-  ["SOLVE", "22222"],
-];
 const WALL_COLUMNS = 30;
 const WALL_ROWS = 19;
 const BOARD = 30;
 const BLANK = 31;
+const QUESTION = 26;
 const FONT = "800 170px Archivo, sans-serif";
 
-const boards = MODES.flatMap(([, , count], mode) =>
-  PARTS[count].map((part) => ({ mode, part, isHalf: count > 1 }))
-);
-const COUNT = boards.length * BOARD;
+const COUNT = WALL_COLUMNS * WALL_ROWS;
+/** How long one of the pictures plays. */
+const PLAY_MS = 1700;
+/** The share of that in which a single tile turns over. */
+const TURN = 0.13;
 
-/** Between 0 and 1, and always the same for the same two numbers. */
-const chance = (a, b) => {
-  const value = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453;
-  return value - Math.floor(value);
-};
+/** The picture that each tile belongs to in the end. The rest are not needed. */
+const pictures = MODES.flatMap(({ tiles }, mode) => tiles.map((tile) => ({ ...tile, mode })));
 
 /** Where on the wall each tile starts. The first board is cut from its middle. */
 const wallPlaces = (() => {
@@ -86,32 +53,20 @@ const wallPlaces = (() => {
   return [...middle, ...rest];
 })();
 
-/** What each board looks like after its last guess; -1 is an empty tile. */
-const results = boards.map((_, b) => {
-  const guesses = b ? 3 + Math.floor(chance(b, 3) * 4) : GUESSES.length;
-  return Array.from({ length: BOARD }, (__, j) => {
-    const row = Math.floor(j / 5);
-    if (row >= guesses) return -1;
-    if (!b) return Number(GUESSES[row][1][j % 5]);
-    if (row === guesses - 1) return 2;
-    const luck = chance(b * 40 + j, 9) + (row / guesses) * 0.35;
-    if (luck > 0.95) return 2;
-    return luck > 0.68 ? 1 : 0;
-  });
-});
-
 /** Half a turn whose second half shows the front again, changed unseen. */
 const flip = (t) => (t < 0.5 ? t : t - 1) * Math.PI;
 
 /**
  * @param {HTMLCanvasElement} canvas
- * @param {{ stage: HTMLElement }} options stage holds the label
+ * @param {{ stage: HTMLElement }} options stage holds the cards and the label
  */
 export function createWordleScene(canvas, { stage }) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.toneMapping = NeutralToneMapping;
   const scene = new Scene();
-  const camera = new PerspectiveCamera(28, 1, 0.1, 80);
+  // Nothing comes closer than this. A nearer plane would leave too little depth
+  // to keep the letters in front of the smallest tiles.
+  const camera = new PerspectiveCamera(28, 1, 6, 80);
   camera.position.z = 20;
   const setLights = addLights(scene);
   const root = new Group();
@@ -127,6 +82,7 @@ export function createWordleScene(canvas, { stage }) {
         const letter = String.fromCharCode(65 + i);
         x.fillText(letter, ((i % 8) + 0.5) * cell, (Math.floor(i / 8) + 0.54) * cell);
       }
+      x.fillText("?", ((QUESTION % 8) + 0.5) * cell, (Math.floor(QUESTION / 8) + 0.54) * cell);
     },
   });
   root.add(...tiles.meshes);
@@ -157,9 +113,60 @@ export function createWordleScene(canvas, { stage }) {
   const label = createTip(stage.querySelector("[data-tip]"), size);
   let isStacked = false;
   let space = { width: 1, height: 1, full: 1 };
-  let modePlaces = [];
-  let modeSize = [1, 1];
-  let small = 1;
+
+  const wallOfModes = stage.querySelector("[data-modes]");
+  const clock = wallOfModes.querySelector("[data-clock]");
+  const cards = [...wallOfModes.children].map((element) => ({
+    element,
+    /** On the stage, in pixels. */
+    left: 0,
+    top: 0,
+    width: 0,
+    height: 0,
+    /** The picture: its middle and size where z is 0. */
+    x: 0,
+    y: 0,
+    size: 1,
+    shown: -1,
+    play: -1,
+    rise: 0,
+    /** Since when it is being pointed at. */
+    since: 0,
+  }));
+  let hasRules = true;
+  let isPlaying = false;
+
+  const placeCards = (w, h) => {
+    const area = freeArea(w, h, isStacked);
+    const { columns, rows, places } = isStacked ? WALLS.below : WALLS.beside;
+    const gap = isStacked ? 8 : Math.round(clamp(w / 140, 8, 14));
+    const width = (area.w - gap * (columns - 1)) / columns;
+    const height = (area.h - gap * (rows - 1)) / rows;
+    const unit = space.full / h;
+    hasRules = !isStacked && height > 205 && width > 160;
+    wallOfModes.classList.toggle("has-rules", hasRules);
+    const words = hasRules ? 84 : clamp(height * 0.26, 26, 40);
+    const pad = clamp(height * 0.075, 6, 18);
+    cards.forEach((card, mode) => {
+      const [column, row] = places[mode];
+      const left = area.x + column * (width + gap);
+      const top = area.y + row * (height + gap);
+      const wide = MODES[mode].isWide ? width * 2 + gap : width;
+      const size = Math.min(width - pad * 2, height - words - pad);
+      const middle = top + pad + (height - words - pad) / 2;
+      Object.assign(card, { left, top, width: wide, height });
+      card.x = (left + wide / 2 - area.x - area.w / 2) * unit;
+      card.y = (area.y + area.h / 2 - middle) * unit;
+      card.size = size * unit;
+      const { style } = card.element;
+      style.left = `${left}px`;
+      style.top = `${top}px`;
+      style.width = `${wide}px`;
+      style.height = `${height}px`;
+      style.setProperty("--picture", `${size}px`);
+      style.setProperty("--middle", `${middle - top}px`);
+    });
+  };
 
   const ray = new Raycaster();
   const aim = new Vector2();
@@ -179,7 +186,6 @@ export function createWordleScene(canvas, { stage }) {
   const color = new Color();
   const inkColor = new Color();
   const lean = { x: 0, y: 0 };
-  const rise = new Float32Array(MODES.length);
 
   return {
     warmUp: () => tiles.warmUp(renderer, scene, camera),
@@ -189,15 +195,7 @@ export function createWordleScene(canvas, { stage }) {
       renderer.setPixelRatio(ratio);
       renderer.setSize(w, h, false);
       space = aimCamera(camera, w, h, stacked);
-      const layout = stacked ? TALL : WIDE;
-      modeSize = [space.width / Math.max(...layout), space.height / layout.length];
-      small = Math.min((modeSize[0] * 0.8) / 5, (modeSize[1] * 0.8) / 6);
-      modePlaces = layout.flatMap((count, row) =>
-        Array.from({ length: count }, (_, i) => [
-          (i - (count - 1) / 2) * modeSize[0],
-          ((layout.length - 1) / 2 - row) * modeSize[1],
-        ])
-      );
+      placeCards(w, h);
     },
     refreshTheme,
     draw(p, dt, time, pointer) {
@@ -208,8 +206,9 @@ export function createWordleScene(canvas, { stage }) {
       const front = ramp(p, 0.53, 0.63) * (1 - ramp(p, 0.72, 0.8));
       const split = ramp(p, 0.76, 0.9);
       root.rotation.set(
-        mix(-0.34, mix(-0.13, -0.04, split), flat) + lean.y * 0.12,
-        mix(-0.42, mix(-0.24, -0.05, split), flat) + lean.x * 0.2,
+        // Straight on in the end, so that the pictures stay on their cards.
+        mix(mix(-0.34, -0.13, flat) + lean.y * 0.12, 0, split),
+        mix(mix(-0.42, -0.24, flat) + lean.x * 0.2, 0, split),
         mix(0.07, 0, flat)
       );
       root.updateMatrixWorld();
@@ -219,24 +218,47 @@ export function createWordleScene(canvas, { stage }) {
       const wide = Math.min((space.width * (isStacked ? 0.84 : 0.96)) / 5, pitch * 1.4);
       const at = under(pointer);
 
-      // Which mode is being pointed at. Without a pointer they take turns.
+      // The card under the pointer plays its picture again.
       let active = -1;
-      if (p > 0.9 && at) {
-        active = modePlaces.findIndex(
-          ([x, y]) => Math.abs(at.x - x) < modeSize[0] / 2 && Math.abs(at.y - y) < modeSize[1] / 2
+      if (p > 0.95 && pointer) {
+        const [x, y] = pointer;
+        active = cards.findIndex(
+          ({ left, top, width, height }) =>
+            x > left && x < left + width && y > top && y < top + height
         );
-      } else if (p > 0.9) active = Math.floor(time / 1700) % MODES.length;
-      rise.forEach((value, mode) => {
-        rise[mode] += ((mode === active ? 1 : 0) - value) * Math.min(1, dt * 9);
+      }
+      isPlaying = false;
+      cards.forEach((card, mode) => {
+        const isActive = mode === active;
+        if (!isActive) card.since = 0;
+        else if (!card.since) card.since = time;
+        const age = isActive ? (time - card.since) / PLAY_MS : 1;
+        if (age < 1) isPlaying = true;
+        const play = Math.min(clamp((p - 0.885 - mode * 0.003) / 0.075), age);
+        card.rise += ((isActive ? 1 : 0) - card.rise) * Math.min(1, dt * 9);
+        const shown = ramp(p, 0.8 + mode * 0.004, 0.9 + mode * 0.004);
+        const { style, classList } = card.element;
+        if (shown !== card.shown) {
+          card.shown = shown;
+          style.opacity = shown;
+          style.transform = `translateY(${(1 - shown) * 40}px)`;
+        }
+        if (play !== card.play) {
+          card.play = play;
+          style.setProperty("--play", play.toFixed(3));
+          if (MODES[mode].art === "clock") {
+            clock.textContent = `0:${String(Math.round(8 + play * 34)).padStart(2, "0")}`;
+          }
+        }
+        classList.toggle("is-on", isActive);
       });
 
       const { tile } = tiles;
       for (let i = 0; i < COUNT; i += 1) {
-        const b = Math.floor(i / BOARD);
         const j = i % BOARD;
         const row = Math.floor(j / 5);
         const column = j % 5;
-        const isMain = b === 0;
+        const isMain = i < BOARD;
         const [wallX, wallY] = wallPlaces[i];
         const distance = Math.min(1, Math.hypot(wallX, wallY) / 14);
         const toBoard = ramp(p, 0.12 + distance * 0.05, 0.24 + distance * 0.05);
@@ -245,6 +267,7 @@ export function createWordleScene(canvas, { stage }) {
         let y = wallY * wall;
         let z = 0;
         let turn = 0;
+        let tilt = 0;
         let look = -1;
         let glyph = BLANK;
         let tinted = 0;
@@ -314,29 +337,53 @@ export function createWordleScene(canvas, { stage }) {
           }
         }
 
-        // Every board starts out where the first one stands.
-        const { mode, part, isHalf } = boards[b];
-        const go = ramp(p, 0.76 + mode * 0.004, 0.88 + mode * 0.004);
+        // Every picture starts out where the board stands.
+        const picture = pictures[i];
+        const mode = picture ? picture.mode : 0;
+        const go = picture ? ramp(p, 0.76 + mode * 0.005, 0.87 + mode * 0.005) : 0;
         if (go > 0) {
-          const step = isHalf ? small * 0.47 : small;
-          const [modeX, modeY] = modePlaces[mode];
+          const card = cards[mode];
+          const { play } = card;
+          const turned = clamp((play - picture.at) / TURN);
+          let toX = picture.x;
+          let toY = picture.y;
+          let toScale = picture.size;
+          if (MODES[mode].isRolling) {
+            const place = (picture.row + 6 - play * 6) % 6;
+            // Gone at the top just as it comes back in at the bottom.
+            const edge = clamp(Math.min(place + 0.5, 5.5 - place) / 1.6);
+            toY = (place - 2.5) * picture.size * 1.1;
+            toScale *= Math.min(1, edge * 3);
+            dim = Math.max(dim, (1 - edge) * 0.85 * go);
+          }
+          if (picture.falls) {
+            const fall = ramp(play, 0.72, 1);
+            toY += fall * 0.17;
+            tilt = fall * -0.32 * go;
+          }
+          if (picture.slides) toX += picture.slides * ramp(play, picture.at, picture.at + TURN);
+
           if (!isMain) {
             x = boardX;
             y = boardY;
-            z = -0.04 * b;
+            z = -0.04 * (i / BOARD);
             scale = pitch * 0.92 * ramp(go, 0, 0.12);
-            turn = 0;
-            look = results[b][j];
-            glyph = BLANK;
           }
-          x = mix(x, modeX + (isHalf ? part[0] * step * 2.8 : 0) + (column - 2) * step, go);
-          y = mix(y, modeY + (isHalf ? part[1] * step * 3.3 : 0) + (2.5 - row) * step, go);
-          z = mix(z, rise[mode] * 0.9, go) + Math.sin(go * Math.PI) * (1 + mode * 0.16);
-          scale = mix(scale, step * 0.9, go);
+          // The first board keeps its letters, and plays only when pointed at.
+          if (!isMain || card.since) {
+            turn = flip(turned === 1 || picture.look === picture.before ? 0 : turned);
+            look = turned >= 0.5 ? picture.look : picture.before;
+            if (!isMain) glyph = picture.isSecret ? QUESTION : BLANK;
+            else if (look < 0) glyph = BLANK;
+          }
+          x = mix(x, card.x + toX * card.size, go);
+          y = mix(y, card.y - toY * card.size, go);
+          z = mix(z, card.rise * 0.25, go) + Math.sin(go * Math.PI) * (1 + mode * 0.16);
+          scale = mix(scale, toScale * card.size, go);
         }
 
         tile.position.set(x, y, z);
-        tile.rotation.set(turn, 0, 0);
+        tile.rotation.set(turn, 0, tilt);
         tile.scale.setScalar(Math.max(scale, 1e-4));
         const { color: base, ink } = looks[look + 1];
         color.copy(base);
@@ -347,15 +394,16 @@ export function createWordleScene(canvas, { stage }) {
       }
       tiles.commit();
 
-      if (active >= 0) {
-        const [x, y] = modePlaces[active];
-        spot.set(x, y + small * 3.1, 0.9);
-        root.localToWorld(spot).project(camera);
-        const top = ((1 - spot.y) / 2) * size.h - 6;
-        label.show(active, MODES[active], ((spot.x + 1) / 2) * size.w, top);
+      if (active >= 0 && !hasRules) {
+        const { left, top, width, height } = cards[active];
+        // Below the first row, because above it is the menu bar.
+        const y = top < 160 ? top + height + 68 : top - 6;
+        const { name, rule } = MODES[active];
+        label.show(active, [name, rule], left + width / 2, y);
       } else label.hide();
       renderer.render(scene, camera);
     },
+    isMoving: () => isPlaying,
     dispose() {
       isGone = true;
       scene.traverse((object) => {

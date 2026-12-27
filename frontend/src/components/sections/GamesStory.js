@@ -9,7 +9,7 @@ const steps = [
     text: "One of seven games, all rebuilt in Angular. Keep scrolling and its board becomes the next one.",
   },
   {
-    at: 0.205,
+    at: 0.18,
     title: "Sudoku",
     text: (
       <>

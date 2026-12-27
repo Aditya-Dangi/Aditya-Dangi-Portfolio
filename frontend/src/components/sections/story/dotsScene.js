@@ -18,9 +18,17 @@ import {
 } from "./puzzles";
 
 /**
- * 500 dots that spell "500+", sort themselves, become a binary tree and then
+ * Dots that count up to "500+", sort themselves, become a binary tree and then
  * a maze that finds its own shortest path. Flat 2D: no WebGL needed.
  */
+
+/** The first part of the scrolling counts. The times below share the rest. */
+const COUNTED = 0.15;
+const COUNTING = [0.008, 0.14];
+/** Where the rest begins, so that the finished number stays for a moment. */
+const RESUME = 0.07;
+/** How much of a zero in front of the number shows. */
+const FAINT = 0.13;
 
 /** When each change happens: number to columns, columns to tree, tree to maze. */
 const CHANGES = [
@@ -40,43 +48,79 @@ const RING_DOTS = [0.034, 0.027, 0.022, 0.018, 0.014, 0.0115, 0.0095, 0.0078, 0.
 const FULL_TURN = Math.PI * 2;
 const NUMERAL_FONT = "800 330px Archivo, sans-serif";
 
-/** Exactly 500 points inside the shapes of "500+". */
-function numerals(cx, cy, width, height) {
+const [SHEET_W, SHEET_H] = [900, 330];
+
+/**
+ * The dots of every number from 0 to "500+". They all lie on one grid, like
+ * the lamps of a scoreboard, so counting only switches dots on and off.
+ *
+ *   spots    every place on the grid that some number needs
+ *   digits   digits[slot][digit] are the spots of a digit in one of 3 slots
+ *   last     the exactly 500 spots of "500+", in a mixed order
+ */
+function createNumbers() {
   const canvas = document.createElement("canvas");
-  canvas.width = 900;
-  canvas.height = 330;
+  canvas.width = SHEET_W;
+  canvas.height = SHEET_H;
   const context = canvas.getContext("2d", { willReadFrequently: true });
   context.font = NUMERAL_FONT;
-  context.textAlign = "center";
   context.textBaseline = "middle";
-  context.fillText("500+", 450, 178, 880);
-  const { data } = context.getImageData(0, 0, 900, 330);
+  const widthOf = (text) => context.measureText(text).width;
+  const squeeze = Math.min(1, 880 / widthOf("500+"));
 
-  const fill = (gap) => {
+  /** Paints letters around the given places, and returns what is inside them. */
+  const paint = (letters) => {
+    context.clearRect(0, 0, SHEET_W, SHEET_H);
+    context.save();
+    context.translate(SHEET_W / 2, 178);
+    context.scale(squeeze, 1);
+    letters.forEach(([letter, x]) => context.fillText(letter, x - widthOf(letter) / 2, 0));
+    context.restore();
+    const { data } = context.getImageData(0, 0, SHEET_W, SHEET_H);
+    return ([x, y]) => data[(Math.floor(y) * SHEET_W + Math.floor(x)) * 4 + 3] > 128;
+  };
+  const grid = (gap) => {
     const points = [];
-    for (let y = gap / 2, row = 0; y < 330; y += gap * 0.866, row += 1) {
-      for (let x = row % 2 ? gap : gap / 2; x < 900; x += gap) {
-        if (data[(Math.floor(y) * 900 + Math.floor(x)) * 4 + 3] > 128) points.push([x, y]);
-      }
+    for (let y = gap / 2, row = 0; y < SHEET_H; y += gap * 0.866, row += 1) {
+      for (let x = row % 2 ? gap : gap / 2; x < SHEET_W; x += gap) points.push([x, y]);
     }
     return points;
   };
+
+  /** Middle of each letter of "500+", from the middle of the word. */
+  const slots = [..."500+"].map(
+    (letter, i, all) =>
+      widthOf(all.slice(0, i).join("")) + widthOf(letter) / 2 - widthOf("500+") / 2
+  );
+  const isInside = paint([..."500+"].map((letter, i) => [letter, slots[i]]));
   let gap = 30;
-  let points = fill(gap);
-  while (points.length < COUNT && gap > 4) {
-    gap -= 0.05;
-    points = fill(gap);
-  }
+  while (grid(gap).filter(isInside).length < COUNT && gap > 4) gap -= 0.05;
+
+  const points = grid(gap);
   const random = createRandom(77);
-  while (points.length > COUNT) points.splice(Math.floor(random() * points.length), 1);
-  const scale = Math.min(width / 900, height / 330);
-  return {
-    points: shuffle(
-      points.map(([x, y]) => [cx + (x - 450) * scale, cy + (y - 165) * scale]),
-      random
-    ),
-    radius: gap * scale * 0.4,
+  const inside = points.flatMap((point, i) => (isInside(point) ? [i] : []));
+  while (inside.length > COUNT) inside.splice(Math.floor(random() * inside.length), 1);
+
+  // Only the places that are ever lit are kept.
+  const spots = [];
+  const spotOf = new Map();
+  const spot = (i) => {
+    if (!spotOf.has(i)) spotOf.set(i, spots.push(points[i]) - 1);
+    return spotOf.get(i);
   };
+  const last = shuffle(inside, random).map(spot);
+  const digits = [[], [], []];
+  for (let digit = 0; digit < 10; digit += 1) {
+    const isDigit = paint([0, 1, 2].map((slot) => [String(digit), slots[slot]]));
+    const edges = [1, 2].map(
+      (slot) => SHEET_W / 2 + ((slots[slot - 1] + slots[slot]) / 2) * squeeze
+    );
+    digits.forEach((list) => list.push([]));
+    points.forEach((point, i) => {
+      if (isDigit(point)) digits[edges.filter((x) => point[0] > x).length][digit].push(spot(i));
+    });
+  }
+  return { spots, digits, last, gap };
 }
 
 /**
@@ -89,7 +133,12 @@ export function createDotsScene(canvas, { stage }) {
   const random = createRandom(5);
   const delay = Array.from({ length: COUNT }, random);
   const arc = Array.from({ length: COUNT }, () => random() - 0.5);
-  const push = new Float32Array(COUNT * 2);
+  // Someone who prefers less motion sees the picture at rest: the final number.
+  const isStill = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let numbers = null;
+  /** For every spot of the numbers: how lit it is, and how far it is pushed away. */
+  let shown = null;
+  let push = null;
   const glow = new Float32Array(COUNT);
   let w = 1;
   let h = 1;
@@ -107,6 +156,13 @@ export function createDotsScene(canvas, { stage }) {
   };
   readColors();
 
+  const readNumbers = () => {
+    numbers = createNumbers();
+    shown = new Float32Array(numbers.spots.length);
+    push = new Float32Array(numbers.spots.length * 2);
+  };
+  readNumbers();
+
   const layout = () => {
     if (w < 2 || h < 2) return;
     const cx = isStacked ? w / 2 : w * 0.67;
@@ -121,8 +177,13 @@ export function createDotsScene(canvas, { stage }) {
 
     const radius = Math.min(width, height * 1.06) / 2;
     const cell = Math.min(width / COLUMNS, height / ROWS);
+    const scale = Math.min(width / SHEET_W, height / SHEET_H);
     shapes = {
-      text: numerals(cx, cy, width, height),
+      spots: numbers.spots.map(([x, y]) => [
+        cx + (x - SHEET_W / 2) * scale,
+        cy + (y - SHEET_H / 2) * scale,
+      ]),
+      spotRadius: numbers.gap * scale * 0.4,
       bar(i, a, b, t) {
         const [column, dot] = barOf[i];
         const from = sortPlaces[a][column];
@@ -148,7 +209,9 @@ export function createDotsScene(canvas, { stage }) {
   };
   let isGone = false;
   whenFontReady(NUMERAL_FONT, () => {
-    if (!isGone) layout();
+    if (isGone) return;
+    readNumbers();
+    layout();
   });
 
   const disc = ([x, y], radius) => {
@@ -160,6 +223,45 @@ export function createDotsScene(canvas, { stage }) {
     c.beginPath();
     list.forEach((i, k) => (k ? c.lineTo(...points[i]) : c.moveTo(...points[i])));
     c.stroke();
+  };
+
+  /** Lights the dots of the number that has been counted to. */
+  const count = (p, dt, time, pointer) => {
+    const { spots } = shapes;
+    const value = isStill
+      ? COUNT
+      : Math.round(clamp((p - COUNTING[0]) / (COUNTING[1] - COUNTING[0])) * COUNT);
+    const goals = new Float32Array(spots.length);
+    if (value === COUNT) numbers.last.forEach((spot) => (goals[spot] = 1));
+    else {
+      const text = String(value).padStart(3, "0");
+      const zeros = 3 - String(value).length;
+      numbers.digits.forEach((slot, k) =>
+        slot[Number(text[k])].forEach((spot) => (goals[spot] = k < zeros ? FAINT : 1))
+      );
+    }
+    const quick = dt ? 1 - Math.exp(-dt * 26) : 1;
+    const follow = Math.min(1, dt * 9);
+    return spots.map(([left, top], i) => {
+      shown[i] += (goals[i] - shown[i]) * quick;
+      const x = left;
+      const y = top + Math.sin(time / 900 + left / 70) * 2.2;
+      let awayX = 0;
+      let awayY = 0;
+      if (pointer) {
+        const ex = x - pointer[0];
+        const ey = y - pointer[1];
+        const d = Math.hypot(ex, ey) || 1;
+        if (d < 110) {
+          const force = (1 - d / 110) ** 2 * 46;
+          awayX = (ex / d) * force;
+          awayY = (ey / d) * force;
+        }
+      }
+      push[i * 2] += (awayX - push[i * 2]) * follow;
+      push[i * 2 + 1] += (awayY - push[i * 2 + 1]) * follow;
+      return [x + push[i * 2], y + push[i * 2 + 1]];
+    });
   };
 
   /** What belongs to the dot under the pointer, and what to say about it. */
@@ -187,12 +289,25 @@ export function createDotsScene(canvas, { stage }) {
       layout();
     },
     refreshTheme: readColors,
-    draw(p, dt, time, pointer) {
+    draw(scrolled, dt, time, pointer) {
       if (!shapes) return;
       c.clearRect(0, 0, w, h);
+      const p = RESUME + clamp((scrolled - COUNTED) / (1 - COUNTED)) * (1 - RESUME);
       const changes = CHANGES.map(([from, to]) => clamp((p - from) / (to - from)));
       const stage3 = changes[2] > 0 ? 2 : changes[1] > 0 ? 1 : 0;
       const t = changes[stage3];
+      const spots = stage3 === 0 && t < 1 ? count(scrolled, dt, time, pointer) : null;
+      if (spots && t === 0) {
+        note?.classList.remove("is-on");
+        c.fillStyle = colors.dot;
+        spots.forEach((spot, i) => {
+          if (shown[i] < 0.02) return;
+          c.globalAlpha = shown[i];
+          disc(spot, shapes.spotRadius * mix(0.6, 1, shown[i]));
+        });
+        c.globalAlpha = 1;
+        return;
+      }
 
       const last = sortFrames.length - 1;
       const sorted = clamp((p - SORTING[0]) / (SORTING[1] - SORTING[0])) * last;
@@ -204,12 +319,12 @@ export function createDotsScene(canvas, { stage }) {
       const trail = clamp((p - ANSWERING[0]) / (ANSWERING[1] - ANSWERING[0]));
 
       const placeIn = (shape, i) => {
-        if (shape === 0) return shapes.text.points[i];
+        if (shape === 0) return spots ? spots[numbers.last[i]] : shapes.spots[numbers.last[i]];
         if (shape === 1) return shapes.bar(i, from, to, swapping);
         return shape === 2 ? shapes.tree[i] : shapes.grid[i];
       };
       const radiusIn = (shape, i) => {
-        if (shape === 0) return shapes.text.radius;
+        if (shape === 0) return shapes.spotRadius;
         if (shape === 1) return shapes.barRadius;
         return shape === 2 ? shapes.treeRadius[i] : shapes.cell * (wall[i] ? 0.2 : 0.3);
       };
@@ -224,29 +339,7 @@ export function createDotsScene(canvas, { stage }) {
         const dy = b[1] - a[1];
         // Every dot takes its own curved way over.
         const bow = Math.sin(k * Math.PI) * arc[i] * 0.45;
-        let x = a[0] + dx * k - dy * bow;
-        let y = a[1] + dy * k + dx * bow;
-        if (stage3 === 0) {
-          y += Math.sin(time / 900 + x / 70) * 2.2 * (1 - k);
-          let awayX = 0;
-          let awayY = 0;
-          if (pointer) {
-            const ex = x - pointer[0];
-            const ey = y - pointer[1];
-            const d = Math.hypot(ex, ey) || 1;
-            if (d < 110) {
-              const force = (1 - d / 110) ** 2 * 46 * (1 - k);
-              awayX = (ex / d) * force;
-              awayY = (ey / d) * force;
-            }
-          }
-          const follow = Math.min(1, dt * 9);
-          push[i * 2] += (awayX - push[i * 2]) * follow;
-          push[i * 2 + 1] += (awayY - push[i * 2 + 1]) * follow;
-          x += push[i * 2];
-          y += push[i * 2 + 1];
-        }
-        points.push([x, y]);
+        points.push([a[0] + dx * k - dy * bow, a[1] + dy * k + dx * bow]);
         radii.push(mix(radiusIn(stage3, i), radiusIn(stage3 + 1, i), k));
       }
 

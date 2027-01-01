@@ -188,7 +188,8 @@ export function createMachine(kit, parent) {
     },
     /** The room between the layers, and how high the puck floats over them. */
     spread(low, high, float) {
-      const [, above, top] = [layerRag.group, layerLlm.group, layerTop.group];
+      const [below, above, top] = [layerRag.group, layerLlm.group, layerTop.group];
+      below.position.y = GATE;
       above.position.y = GATE + THICK[0] + low;
       top.position.y = above.position.y + THICK[1] + high;
       puck.group.position.y = top.position.y + float;

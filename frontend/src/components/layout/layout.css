@@ -702,7 +702,7 @@
   stroke-linecap: round;
 }
 
-/* --- auto-scroll: below back-to-top, or in turns with it on phones --- */
+/* --- auto-scroll: below back-to-top, or in turns with it on small screens --- */
 .auto-scroll {
   position: fixed;
   right: var(--space-5);
@@ -817,7 +817,30 @@
   }
 }
 
-@media (max-width: 640px) {
+/* Here the text is as wide as the screen. The start of the page has its own button. */
+@media (max-width: 1023px) {
+  .auto-scroll.is-over-text {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1100px) {
+  .auto-scroll.is-over-text:not(.is-named) {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+/* In the middle of the margin beside the text, wherever that is narrow. */
+@media (min-width: 1101px) and (max-width: 1600px) {
+  .back-to-top,
+  .auto-scroll {
+    right: calc(var(--gutter) / 2 - 1.375rem);
+  }
+}
+
+@media (max-width: 1100px), (max-height: 600px) {
   .back-to-top,
   .auto-scroll {
     right: var(--space-4);
@@ -825,7 +848,8 @@
   }
 }
 
-@media (max-width: 640px) and (prefers-reduced-motion: no-preference) {
+@media (max-width: 1100px) and (prefers-reduced-motion: no-preference),
+  (max-height: 600px) and (prefers-reduced-motion: no-preference) {
   .back-to-top:not(.is-wanted) {
     opacity: 0;
     visibility: hidden;

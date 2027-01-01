@@ -70,21 +70,21 @@
 }
 
 /* Plays on load, not on scroll: on tall screens this row sits below the line
-   where scroll reveals trigger and would stay hidden. */
+   where scroll reveals trigger and would stay hidden. It only moves: fading it
+   in would keep the first words waiting while the page is still busy. */
 .hero__details {
-  animation: details-in calc(900ms * var(--motion-scale)) var(--ease-out) both;
-  animation-delay: calc(650ms * var(--motion-scale));
+  animation: details-in calc(700ms * var(--motion-scale)) var(--ease-out) both;
 }
 
 @keyframes details-in {
   from {
-    opacity: 0;
-    transform: translate3d(0, 18px, 0);
+    transform: translate3d(0, 14px, 0);
   }
 }
 
 .hero__headline {
   max-width: 24rem;
+  text-wrap: balance;
   font-size: var(--text-h3);
   font-weight: var(--weight-semibold);
   letter-spacing: var(--tracking-tight);
@@ -111,12 +111,13 @@
    ---------------------------------------------------------------------- */
 .cube {
   --labels: 0;
+  position: relative;
   min-width: 0;
 }
 
 .cube__stage {
   position: relative;
-  height: min(calc(100svh - var(--header-h) - 7rem), 52vw);
+  height: min(calc(100svh - var(--header-h) - 8.5rem), 52vw);
   min-height: 24rem;
 }
 
@@ -168,6 +169,18 @@
   fill: var(--accent);
 }
 
+.cube__lines .is-off {
+  opacity: 0.25;
+}
+
+.cube__lines g {
+  transition: opacity 300ms var(--ease-out);
+}
+
+.cube__lines .is-active {
+  opacity: 1;
+}
+
 .cube__lines .is-active path {
   stroke: var(--accent);
   stroke-width: 1.5;
@@ -212,10 +225,66 @@
 .cube__card {
   display: block;
   padding: 0.4rem 0.7rem;
-  border: 1px solid var(--border-strong);
+  border: 1px dashed var(--border-strong);
   border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--surface-1) 88%, transparent);
-  transition: border-color 160ms var(--ease-out), background-color 160ms var(--ease-out);
+  transition: border-color 160ms var(--ease-out), background-color 160ms var(--ease-out), opacity 300ms var(--ease-out);
+}
+
+/* Projects are in colour, technologies are not. */
+.cube__label.is-project .cube__card {
+  border: 1px solid var(--accent-border);
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface-1));
+}
+
+.cube__label.is-off:not(.is-active) .cube__card {
+  opacity: 0.4;
+}
+
+.cube__kind {
+  display: block;
+  color: var(--text-secondary);
+  font-size: 0.625rem;
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.08em;
+  line-height: 1.6;
+  text-transform: uppercase;
+}
+
+/* Filled for a project, dashed for a technology. */
+.cube__kind::before {
+  content: "";
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: 0.35rem;
+  border: 1px dashed currentColor;
+  border-radius: 2px;
+  vertical-align: -0.02em;
+}
+
+.is-project .cube__kind::before {
+  border-style: solid;
+  background: currentColor;
+}
+
+.is-project .cube__kind,
+.cube__about.is-project .cube__kind {
+  color: var(--accent);
+}
+
+.cube__step {
+  display: inline-grid;
+  place-items: center;
+  width: 1.1rem;
+  height: 1.1rem;
+  margin-right: 0.35rem;
+  border-radius: var(--radius-full);
+  background: var(--accent);
+  color: var(--text-on-accent);
+  font-size: 0.6875rem;
+  font-weight: var(--weight-bold);
+  line-height: 1;
 }
 
 .cube__label.is-active .cube__card {
@@ -242,6 +311,15 @@
 .cube__card strong {
   font-size: 0.8125rem;
   font-weight: var(--weight-semibold);
+}
+
+.cube__enter {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-left: 0.4rem;
+  color: var(--accent);
+  vertical-align: -0.08em;
 }
 
 .cube__hint {
@@ -278,15 +356,165 @@
   opacity: 1;
 }
 
+/* What can be picked, and a few words on it. */
+.cube__views {
+  display: flex;
+  padding: 0.2rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-full);
+  background: var(--surface-1);
+}
+
+.cube__views button {
+  padding: 0.35rem 0.95rem;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 200ms var(--ease-out), color 200ms var(--ease-out);
+}
+
+.cube__views button:hover {
+  color: var(--text-primary);
+}
+
+.cube__views button.is-on {
+  background: var(--accent);
+  color: var(--text-on-accent);
+}
+
+.cube__about {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.cube__about .cube__kind {
+  display: inline;
+  margin-right: 0.5rem;
+}
+
+.cube__tap {
+  display: none;
+}
+
+.cube__about strong {
+  margin-right: 0.35rem;
+  color: var(--text-primary);
+}
+
+.cube__about a {
+  color: var(--accent);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+
+.cube__about svg {
+  display: inline-block;
+  width: 0.85em;
+  height: 0.85em;
+  margin-left: 0.15rem;
+  vertical-align: -0.08em;
+}
+
 .cube__footer {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
+  gap: var(--space-2);
   min-height: 2.5rem;
   margin-top: var(--space-2);
 }
 
-/* Small screens have no room for labels; the caption explains instead. */
-.cube__caption {
+.cube__label:not(.is-project, .is-active) .cube__enter {
+  color: var(--text-tertiary);
+}
+
+/* The auto-scroll button in the corner needs its room. */
+@media (min-width: 1024px) and (max-width: 1439px) {
+  .cube__toggle {
+    padding-inline: 0.6rem;
+  }
+
+  .cube__fold {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .cube__label:not(.is-active) .cube__hint {
+    display: none;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1199px) {
+  .cube__footer {
+    justify-content: flex-start;
+  }
+
+  .cube__views button {
+    padding-inline: 0.65rem;
+  }
+}
+
+/* Two lines at most, and always room for them, so the cube stays put. */
+@media (min-width: 1024px) and (max-width: 1365px) {
+  .cube__about {
+    min-height: 2.4rem;
+    font-size: var(--text-xs);
+    text-wrap: balance;
+  }
+}
+
+/* Wide screens have room for it beside the cube. */
+@media (min-width: 1600px) {
+  .cube__about {
+    position: absolute;
+    top: 0;
+    right: calc(100% + 3.25rem);
+    display: grid;
+    gap: 0.15rem;
+    width: 14.25rem;
+    padding: 0.75rem 1rem 0.85rem;
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius-md);
+    background: var(--surface-1);
+    color: var(--text-primary);
+    line-height: 1.4;
+    text-align: left;
+    transition: opacity 300ms var(--ease-out), visibility 300ms;
+  }
+
+  .cube__about.is-project {
+    border: 1px solid var(--accent-border);
+    background: color-mix(in srgb, var(--accent) 12%, var(--surface-1));
+  }
+
+  .cube__about strong {
+    font-size: var(--text-lg);
+  }
+
+  .cube:not(.is-open) .cube__about {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+/* Small screens have no room for labels; the caption explains instead. The
+   auto-scroll button in the corner would cover the text there. */
+.cube__caption,
+.cube__inside,
+.cube__play {
   display: none;
 }
 
@@ -544,7 +772,6 @@
   place-items: center;
   width: max(19cqi, 4.75rem);
   height: max(19cqi, 4.75rem);
-  overflow: hidden;
   border: 1px solid var(--border-strong);
   border-radius: 50%;
   background: radial-gradient(circle at 32% 24%, var(--surface-3), var(--surface-1) 72%);
@@ -552,7 +779,8 @@
   pointer-events: none;
 }
 
-/* A new category turns in from below. */
+/* A new category turns in from below. It stays inside the circle by itself:
+   clipping text that fades to a circle holds up the first one for 45 ms. */
 .techorbit__hub-text {
   display: grid;
   justify-items: center;
@@ -562,7 +790,7 @@
 @keyframes techorbit-hub-in {
   from {
     opacity: 0;
-    transform: translateY(70%);
+    transform: translateY(45%);
   }
 }
 
@@ -1327,12 +1555,70 @@
   }
 
   .cube__stage {
-    height: min(52svh, 84vw);
+    height: min(48svh, 78vw);
     min-height: 16rem;
   }
 
+  .cube__label,
+  .cube__lines {
+    display: none;
+  }
+
+  .cube__footer {
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-bottom: var(--space-4);
+  }
+
+  .cube__inside,
+  .cube__play {
+    display: inline-flex;
+  }
+
+  .cube__views {
+    order: 2;
+  }
+
+  .cube__footer .btn {
+    order: 3;
+  }
+
+  /* One or the other. */
+  .cube__caption ~ .cube__about {
+    display: none;
+  }
+
+  .cube__tap {
+    display: inline;
+  }
+
+  .cube__caption .cube__kind {
+    display: inline;
+    margin-right: 0.5rem;
+  }
+
+  /* Room for three lines, so the name stays put as captions change. */
+  .cube__about {
+    order: 1;
+    min-height: 4.25rem;
+  }
+
+  .cube__caption {
+    display: block;
+    flex-basis: 100%;
+    order: 1;
+    min-height: 4.25rem;
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
+    text-align: center;
+  }
+
+  .cube__caption strong {
+    color: var(--text-primary);
+  }
+
   .hero__name {
-    font-size: min(13vw, 7rem);
+    font-size: min(19vw, 7rem);
   }
 
   .section--split,
@@ -1353,6 +1639,56 @@
   }
 }
 
+/* Tablets and narrow windows: the cube beside the name, the words below both. */
+@media (min-width: 561px) and (max-width: 1023px) {
+  .hero {
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: clamp(var(--space-5), 4vh, var(--space-12));
+  }
+
+  .hero__content {
+    display: contents;
+  }
+
+  .hero__name {
+    font-size: clamp(4rem, 17vh, 15vw);
+  }
+
+  .cube {
+    order: 0;
+  }
+
+  .cube__stage {
+    height: clamp(14rem, 38svh, 50vw);
+    min-height: 0;
+  }
+
+  .cube__footer {
+    margin-bottom: 0;
+  }
+
+  .hero__details {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-row: 2;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto 1fr;
+    column-gap: clamp(var(--space-6), 5vw, var(--space-12));
+    margin-top: 0;
+  }
+
+  .hero__summary {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+    max-width: none;
+    margin-top: 0;
+  }
+
+  .hero__actions {
+    align-content: start;
+  }
+}
+
 /* Short screens: labels keep to one line so they do not touch. */
 @media (max-height: 700px) {
   .cube__label:not(.is-active) .cube__hint {
@@ -1364,35 +1700,6 @@
   /* Entries slide in from the side, which would widen the page. */
   .roadmap {
     overflow-x: clip;
-  }
-
-  .hero__name {
-    font-size: min(19vw, 7rem);
-  }
-
-  .cube__label,
-  .cube__lines {
-    display: none;
-  }
-
-  .cube__footer {
-    flex-direction: column;
-    align-items: center;
-    gap: var(--space-2);
-    margin-bottom: var(--space-4);
-  }
-
-  /* Room for two lines, so the name stays put as captions change. */
-  .cube__caption {
-    display: block;
-    min-height: 2.75rem;
-    color: var(--text-secondary);
-    font-size: var(--text-sm);
-    text-align: center;
-  }
-
-  .cube__caption strong {
-    color: var(--text-primary);
   }
 
   .strengths {
@@ -1411,6 +1718,11 @@
 }
 
 @media (max-width: 520px) {
+  .cube__views button {
+    padding: 0.5rem 0.7rem;
+    font-size: var(--text-xs);
+  }
+
   .hero__actions .btn {
     width: 100%;
   }

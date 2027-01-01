@@ -14,6 +14,7 @@ import {
   PlaneGeometry,
   SRGBColorSpace,
   Shape,
+  Vector2,
   Vector3,
 } from "three";
 import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
@@ -80,12 +81,25 @@ export function readPalette() {
       text: text.getStyle(),
       face: mix(isLight ? 0.55 : 0.27).getStyle(),
       paper: (isLight ? token("--surface-1") : mix(0.93)).getStyle(),
+      onPaper: (isLight ? text : bg).getStyle(),
       accent: accent.getStyle(),
       onAccent: token("--text-on-accent").getStyle(),
     },
     accent,
+    bg,
+    text,
   };
 }
+
+/**
+ * How a few things look together: x is how grey they are, which only the accent
+ * shows, and y how far they have faded into the page. Both run from 0 to 1.
+ */
+const createLook = () => ({ value: new Vector2() });
+const LOOK_UNIFORMS = "uniform vec2 uLook;\nuniform vec3 uTint;\nuniform vec3 uGround;\n";
+const LOOK_CODE = `#include <colorspace_fragment>
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, dot(gl_FragColor.rgb, vec3(0.299, 0.587, 0.114)) * uTint, uLook.x);
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, uGround, uLook.y);`;
 
 export function createKit() {
   let palette = readPalette();
@@ -94,16 +108,46 @@ export function createKit() {
   const decals = [];
   const accents = [];
   let lineScale = 1;
+  const look = createLook();
+  const tint = { value: new Color() };
+  const ground = { value: new Color() };
+  /** What each material looks like, until it is first drawn. */
+  const worn = new Map();
+  /** Materials that many things share, and their copies for things with a look of their own. */
+  const shared = new Map();
+
+  const dress = (material, as = look) => {
+    worn.set(material, as);
+    material.onBeforeCompile = (shader) => {
+      Object.assign(shader.uniforms, { uLook: worn.get(material), uTint: tint, uGround: ground });
+      shader.fragmentShader = LOOK_UNIFORMS + shader.fragmentShader.replace("#include <colorspace_fragment>", LOOK_CODE);
+    };
+    return material;
+  };
+  const copyFor = (material, as) => {
+    const copies = shared.get(material);
+    // Without copies it belongs to one thing, or is one itself.
+    if (!copies) {
+      if (worn.has(material)) worn.set(material, as);
+      return material;
+    }
+    if (!copies.has(as)) copies.set(as, dress(material.clone(), as));
+    return copies.get(as);
+  };
+  const eachCopy = (run) => shared.forEach((copies, material) => copies.forEach((copy) => run(copy, material)));
 
   Object.keys(palette.tones).forEach((tone) => {
-    fills[tone] = new MeshLambertMaterial({
-      polygonOffset: true,
-      polygonOffsetFactor: 1,
-      polygonOffsetUnits: 1,
-    });
-    lines[tone] = new LineMaterial({ linewidth: 1.2 });
+    fills[tone] = dress(
+      new MeshLambertMaterial({
+        polygonOffset: true,
+        polygonOffsetFactor: 1,
+        polygonOffsetUnits: 1,
+      })
+    );
+    lines[tone] = dress(new LineMaterial({ linewidth: 1.2 }));
   });
-  lines.glow = new LineMaterial({ linewidth: 2 });
+  lines.glow = dress(new LineMaterial({ linewidth: 2 }));
+  [...Object.values(fills), ...Object.values(lines)].forEach((material) => shared.set(material, new Map()));
 
   const paint = () => {
     Object.entries(palette.tones).forEach(([tone, [fill, line]]) => {
@@ -112,6 +156,13 @@ export function createKit() {
     });
     lines.glow.color.copy(palette.accent);
     accents.forEach((material) => material.color.copy(palette.accent));
+    eachCopy((copy, material) => copy.color.copy(material.color));
+    // Greys keep the warmth of the theme. Both are mixed as the screen shows them.
+    const { bg, text } = palette;
+    tint.value.copy(palette.isLight ? bg : text).convertLinearToSRGB();
+    const { r, g, b } = tint.value;
+    tint.value.multiplyScalar(1 / (0.299 * r + 0.587 * g + 0.114 * b));
+    ground.value.copy(bg).convertLinearToSRGB();
   };
 
   const redraw = ({ canvas, context, texture, scale, w, h, draw }) => {
@@ -141,7 +192,7 @@ export function createKit() {
   };
 
   const accentMaterial = (options) => {
-    const material = new MeshBasicMaterial({ color: palette.accent, ...options });
+    const material = dress(new MeshBasicMaterial({ color: palette.accent, ...options }));
     accents.push(material);
     return material;
   };
@@ -162,14 +213,14 @@ export function createKit() {
       this.edges = {};
     }
 
-    solid(tone, geometry, x = 0, y = 0, z = 0, { edge = tone, turn = 0 } = {}) {
+    solid(tone, geometry, x = 0, y = 0, z = 0, { edge = tone, turn = 0, edges } = {}) {
       const placed = geometry.index ? geometry.toNonIndexed() : geometry;
       if (turn) placed.rotateY(turn);
       placed.translate(x, y, z);
       placed.deleteAttribute("uv");
       placed.clearGroups();
       (this.solids[tone] ??= []).push(placed);
-      if (edge) this.ink(new EdgesGeometry(placed, 28).attributes.position.array, edge);
+      if (edge) this.ink(edges?.map((value, i) => value + [x, y, z][i % 3]) ?? new EdgesGeometry(placed, 28).attributes.position.array, edge);
       return this;
     }
 
@@ -185,7 +236,8 @@ export function createKit() {
 
     /** Box with rounded corners seen from above. */
     slab(tone, w, h, d, r, x, y, z, holes) {
-      return this.solid(tone, slabGeometry(w, h, d, r, holes), x, y, z);
+      const { geometry, edges } = slabOf(w, h, d, r, holes);
+      return this.solid(tone, geometry.clone(), x, y, z, { edges });
     }
 
     drum(tone, r, h, x, y, z) {
@@ -231,13 +283,15 @@ export function createKit() {
     decal(face, w, h, x, y, z, draw, scale) {
       const mesh = new Mesh(
         new PlaneGeometry(w, h),
-        new MeshBasicMaterial({
-          map: texture(w, h, draw, scale),
-          transparent: true,
-          polygonOffset: true,
-          polygonOffsetFactor: -1,
-          polygonOffsetUnits: -1,
-        })
+        dress(
+          new MeshBasicMaterial({
+            map: texture(w, h, draw, scale),
+            transparent: true,
+            polygonOffset: true,
+            polygonOffsetFactor: -1,
+            polygonOffsetUnits: -1,
+          })
+        )
       );
       mesh.quaternion.setFromRotationMatrix(basis(face));
       mesh.position.set(x, y, z).addScaledVector(FACES[face][2], 0.006);
@@ -268,7 +322,30 @@ export function createKit() {
     Part,
     fills,
     texture,
+    get textures() {
+      return decals.map((entry) => entry.texture);
+    },
+    /** Draws a texture anew, once what is on it has changed. */
+    redraw(changed) {
+      const entry = decals.find((decal) => decal.texture === changed);
+      redraw(entry);
+    },
     accentMaterial,
+    /** The look of everything that has none of its own. */
+    look,
+    createLook,
+    dress,
+    /**
+     * Gives an object and all that is in it a look. Before it is first drawn.
+     *
+     * @param {(object: object) => boolean} [isApart] what is left as it is
+     */
+    wear(object, as, isApart = () => false) {
+      if (isApart(object)) return;
+      const { material } = object;
+      if (material) object.material = Array.isArray(material) ? material.map((one) => copyFor(one, as)) : copyFor(material, as);
+      object.children.forEach((child) => this.wear(child, as, isApart));
+    },
     get palette() {
       return palette;
     },
@@ -277,6 +354,11 @@ export function createKit() {
       Object.entries(lines).forEach(([tone, material]) => {
         material.linewidth = (tone === "glow" ? 2 : 1.2) * lineScale;
         material.resolution.set(width, height);
+      });
+      eachCopy((copy, material) => {
+        if (!material.resolution) return;
+        copy.linewidth = material.linewidth;
+        copy.resolution.copy(material.resolution);
       });
     },
     refresh() {
@@ -287,9 +369,21 @@ export function createKit() {
     dispose() {
       Object.values(fills).forEach((material) => material.dispose());
       Object.values(lines).forEach((material) => material.dispose());
+      eachCopy((copy) => copy.dispose());
       decals.forEach((entry) => entry.texture.dispose());
     },
   };
+}
+
+/** Those of the same size are worked out once. */
+const slabs = new Map();
+function slabOf(...size) {
+  const key = JSON.stringify(size);
+  if (!slabs.has(key)) {
+    const geometry = slabGeometry(...size);
+    slabs.set(key, { geometry, edges: new EdgesGeometry(geometry, 28).attributes.position.array });
+  }
+  return slabs.get(key);
 }
 
 function slabGeometry(w, h, d, r, holes = []) {
@@ -320,28 +414,6 @@ function roundedRect(path, x, y, w, h, r) {
   path.absarc(l + r, t - r, r, PI / 2, PI, false);
   path.lineTo(l, b + r);
   path.absarc(l + r, b + r, r, PI, PI * 1.5, false);
-}
-
-export function gearGeometry(radius, teeth, depth) {
-  const shape = new Shape();
-  const pitch = (PI * 2) / teeth;
-  for (let i = 0; i < teeth; i += 1) {
-    [[0, 0.8], [0.22, 1], [0.5, 1], [0.72, 0.8]].forEach(([at, reach], corner) => {
-      const angle = (i + at) * pitch;
-      const point = [Math.cos(angle) * radius * reach, Math.sin(angle) * radius * reach];
-      if (i + corner === 0) shape.moveTo(...point);
-      else shape.lineTo(...point);
-    });
-  }
-  shape.closePath();
-  const bore = new Path();
-  bore.absarc(0, 0, radius * 0.34, 0, PI * 2, true);
-  shape.holes.push(bore);
-  return new ExtrudeGeometry(shape, {
-    depth,
-    bevelEnabled: false,
-    curveSegments: 18,
-  }).rotateX(-PI / 2);
 }
 
 /** One of the logo letters as a solid, standing on its left bottom corner. */

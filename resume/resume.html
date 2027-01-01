@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Aditya Singh Dangi - AI Engineer Resume</title>
+<meta name="author" content="Aditya Singh Dangi" />
+<style>
+  /* One A4 page, printed by resume/make-pdf.js into frontend/public.
+     Kept plain on purpose, so applicant tracking systems read it correctly:
+     one column, standard headings, no tables, boxes, icons or pictures. */
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { width: 210mm; height: 297mm; padding: 11mm 15mm; color: #000; background: #fff;
+    font: 10pt/1.24 Calibri, Carlito, Arial, sans-serif; font-variant-ligatures: none;
+    display: flex; flex-direction: column; justify-content: space-between; }
+  a { color: inherit; text-decoration: none; }
+  header { text-align: center; }
+  h1 { font-size: 21pt; line-height: 1.1; font-weight: 700; }
+  .role { font-size: 11.5pt; margin: 0.4mm 0 0.8mm; }
+  h2 { font-size: 11pt; font-weight: 700; border-bottom: 0.25mm solid #000; margin-bottom: 1mm; }
+  h3 { font-size: 10pt; font-weight: 700; }
+  .row { display: flex; justify-content: space-between; gap: 6mm; }
+  .item + .item { margin-top: 1.3mm; }
+  .sub { font-style: italic; }
+  .bullet { padding-left: 4mm; text-indent: -2.55mm; }
+</style>
+</head>
+<body>
+  <header>
+    <h1>Aditya Singh Dangi</h1>
+    <p class="role">AI Engineer | Full-Stack Software Engineer</p>
+    <p>Delhi, India | +91 8178900995 | <a href="mailto:adityasinghdangi9899@gmail.com">adityasinghdangi9899@gmail.com</a></p>
+    <p><a href="https://www.linkedin.com/in/aditya-singh-dangi-1b38a2235">linkedin.com/in/aditya-singh-dangi-1b38a2235</a> | <a href="https://github.com/Aditya-Dangi">github.com/Aditya-Dangi</a> | <a href="https://adityadangi-portfolio.netlify.app/">adityadangi-portfolio.netlify.app</a></p>
+  </header>
+
+  <section>
+    <h2>PROFESSIONAL SUMMARY</h2>
+    <p>Software engineer with nearly 2 years of experience in enterprise banking software. Built and runs a live AI product based on Retrieval-Augmented Generation (RAG). Works across LLM integration, vector search, evaluation, Java and Spring Boot backends, and Angular frontends.</p>
+  </section>
+
+  <section>
+    <h2>TECHNICAL SKILLS</h2>
+    <p><b>AI and LLM:</b> Large Language Models (LLMs), RAG, Embeddings, Vector Search, Hybrid Search, Reranking, Prompt Engineering, Structured Output, LLM Evaluation, AI Agents, MCP, Gemini API, Claude API, OpenRouter, Transformers.js, MediaPipe</p>
+    <p><b>Languages:</b> Java, TypeScript, JavaScript, SQL, HTML, CSS</p>
+    <p><b>Backend:</b> Spring Boot, Spring Security, Hibernate, JPA, REST APIs, JWT, Swagger/OpenAPI</p>
+    <p><b>Frontend:</b> Angular, RxJS, Signals, React, Three.js, WebGL</p>
+    <p><b>Databases:</b> PostgreSQL, pgvector, MySQL</p>
+    <p><b>Tools:</b> Docker, Nginx, Git, GitHub Actions (CI/CD), Maven, Postman, Claude Code, Cursor, GitHub Copilot</p>
+  </section>
+
+  <section>
+    <h2>PROFESSIONAL EXPERIENCE</h2>
+    <div class="row"><h3>Software Engineer, Newgen Software</h3><p>Feb 2025 – Present</p></div>
+    <p class="sub">Delhi, India. Trade-settlement platform for a banking client.</p>
+    <p class="bullet">• Led Angular frontend development across 10 production releases for operations teams in three regions.</p>
+    <p class="bullet">• Migrated legacy modules from Angular 8 to Angular 15, fixing compatibility issues in data tables and PDF export.</p>
+    <p class="bullet">• Built 50+ REST endpoints in Java and Spring Boot, including an Excel export API with 200+ selectable columns.</p>
+    <p class="bullet">• Automated selection of up to 10,000 trade records with an Excel upload that matches trade IDs and generates reports, replacing manual row-by-row work.</p>
+    <p class="bullet">• Developed dashboard features used by 50+ clients, including business-day ageing, advanced filters and trade search.</p>
+    <p class="bullet">• Worked with the client on requirements, User Acceptance Testing (UAT) and production issues in Agile sprints.</p>
+  </section>
+
+  <section>
+    <h2>PROJECTS</h2>
+    <div class="item">
+      <div class="row"><h3>Docamend, AI Document Question Answering | <a href="https://docamend.com/">docamend.com</a></h3><p>2026</p></div>
+      <p class="sub">Java 25, Spring Boot 4, Angular 20, PostgreSQL, pgvector, LLM APIs, Docker, Nginx, Cloudflare</p>
+      <p class="bullet">• Designed, built and deployed a RAG application that answers questions about long documents and highlights the supporting quote on the page.</p>
+      <p class="bullet">• Implemented hybrid retrieval with vector embeddings and keyword search, merged with Reciprocal Rank Fusion (RRF).</p>
+      <p class="bullet">• Prevented unsupported answers by dropping any statement whose quote cannot be located in the source document.</p>
+      <p class="bullet">• Evaluated the system on a 30-question test set over 4 legal documents: 69 of 69 expected passages retrieved, 153 of 154 claims supported by the source, 9-second median response time.</p>
+      <p class="bullet">• Controlled cost and latency with three answer modes, token budgets, usage metering, retries and streamed responses.</p>
+      <p class="bullet">• Maintained 2,700+ automated backend tests, run in a GitHub Actions CI pipeline.</p>
+    </div>
+    <div class="item">
+      <div class="row"><h3>AI Bank, Credit Card Fraud Detection | <a href="https://aibank-fraud.onrender.com/">aibank-fraud.onrender.com</a></h3><p>2026</p></div>
+      <p class="sub">Java 21, Spring Boot, Angular 21, PostgreSQL, Gemini API, Docker</p>
+      <p class="bullet">• Combined a rule-based fraud engine with Gemini, which explains each flagged payment to the reviewer.</p>
+      <p class="bullet">• Secured the platform with Spring Security, JWT authentication and Role-Based Access Control (RBAC) with three roles.</p>
+    </div>
+    <div class="item">
+      <div class="row"><h3>FitApp, On-Device AI Fitness Coach | <a href="https://fitness-exercises-web-app.netlify.app/">fitness-exercises-web-app.netlify.app</a></h3><p>2026</p></div>
+      <p class="sub">Angular 15, TypeScript, MediaPipe, Transformers.js, WebGL</p>
+      <p class="bullet">• Built a camera coach that counts reps for 20 exercises using pose detection, with all video processed on the device.</p>
+      <p class="bullet">• Added semantic exercise search with a MiniLM embedding model running in the browser.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>EDUCATION</h2>
+    <div class="row"><h3>Bachelor of Technology in Information Technology</h3><p>2021 – 2025</p></div>
+    <p>Bhagwan Parshuram Institute of Technology | CGPA: 8.75/10</p>
+  </section>
+
+  <section>
+    <h2>ACHIEVEMENTS AND CERTIFICATIONS</h2>
+    <p class="bullet">• Solved 500+ data structures and algorithms (DSA) problems on LeetCode and Code 360, 150+ medium, 100-day streak.</p>
+    <p class="bullet">• Smart India Hackathon 2023: developed the frontend of a bus tracking application.</p>
+    <p class="bullet">• Certifications: Full Stack Web Development; Java Data Structures and Algorithms (Udemy).</p>
+  </section>
+</body>
+</html>

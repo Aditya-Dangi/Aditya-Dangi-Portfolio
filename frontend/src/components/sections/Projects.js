@@ -2,11 +2,12 @@ import React from "react";
 import { FiArrowUpRight, FiGithub } from "react-icons/fi";
 import { projects } from "../../data/portfolio";
 import { Button, Reveal } from "../ui";
-import { AgencyStory } from "./AgencyStory";
 import { DocamendShowcase } from "./DocamendShowcase";
 import { FitnessStory } from "./FitnessStory";
 import { FraudStory } from "./FraudStory";
+import { FyleStory } from "./FyleStory";
 import { GamesStory } from "./GamesStory";
+import { Kicker } from "./story/Kicker";
 import { RepoStats } from "./RepoStats";
 import { WordleStory } from "./WordleStory";
 
@@ -16,7 +17,7 @@ const stories = {
   fitness: FitnessStory,
   games: GamesStory,
   wordle: WordleStory,
-  agency: AgencyStory,
+  fyle: FyleStory,
 };
 
 /**
@@ -32,8 +33,7 @@ export function Projects() {
             Projects
           </h2>
           <p className="section__description">
-            Six builds, starting with the biggest. Four of them are live, so you can try them
-            yourself.
+            Six builds, starting with the biggest. All of them are live, so you can try them yourself.
           </p>
         </Reveal>
       </div>
@@ -45,6 +45,8 @@ export function Projects() {
         return (
           <Story
             key={project.title}
+            section="Projects"
+            name={project.title}
             meta={`${project.type}, ${project.year}`}
             lead={<ProjectLinks project={project} />}
             closing={<ProjectDetails project={project} />}
@@ -98,7 +100,7 @@ function ProjectDetails({ project }) {
 
   return (
     <>
-      <p className="story__kicker">{project.title}</p>
+      <Kicker section="Projects" name={project.title} />
       <h4 className="story__title">How it is built</h4>
       <dl className="project__facts">
         {project.facts.map(({ name, text }) => (

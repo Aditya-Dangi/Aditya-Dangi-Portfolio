@@ -1,0 +1,36 @@
+/* Java and Spring Boot: what to pay with, and what each layer makes of it. */
+.room--java .room__intro {
+  margin-bottom: var(--space-4);
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-6);
+}
+
+.choices .choice {
+  margin-top: var(--space-3);
+}
+
+.room--java .checks code {
+  display: block;
+  margin-top: 0.15rem;
+  overflow: hidden;
+  color: var(--text-primary);
+  font-family: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 899px), (max-aspect-ratio: 1/1) {
+  .choices {
+    display: block;
+  }
+
+  .room--java .checks code {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

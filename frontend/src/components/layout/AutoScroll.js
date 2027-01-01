@@ -9,6 +9,10 @@ import { usePrefersReducedMotion } from "../../hooks/useMediaQuery";
 const NAMED_FOR = 0.4;
 /** From here on the page is over, and only the way back up is left. */
 const END = 0.985;
+/** Scenes that leave room for the button in their corner. */
+const ROOMY = ".story, .docamend";
+/** The top and the bottom edge of the screen. */
+const EDGES = ["0px 0px -99% 0px", "-99% 0px 0px 0px"];
 /** Each press on the speed goes on to the next of these. */
 const SPEEDS = [1, 1.5, 2, 0.5];
 
@@ -24,6 +28,7 @@ export function AutoScroll() {
   const [isPlaying, setPlaying] = useState(false);
   const [isNamed, setNamed] = useState(true);
   const [isOver, setOver] = useState(false);
+  const [isOverScene, setOverScene] = useState(false);
   const [speed, setSpeed] = useState(SPEEDS[0]);
   const ref = useRef(null);
   const auto = useRef(null);
@@ -33,6 +38,27 @@ export function AutoScroll() {
     const made = createAutoScroll({ onChange: setPlaying, getControls: () => ref.current });
     auto.current = made;
     return () => made.stop();
+  }, [reduceMotion]);
+
+  // On small screens the button would cover text, but not where a scene fills the screen.
+  useEffect(() => {
+    if (reduceMotion) return undefined;
+    const scenes = document.querySelectorAll(ROOMY);
+    const reached = EDGES.map(() => new Set());
+    const observers = EDGES.map((rootMargin, i) => {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach(({ target, isIntersecting }) =>
+            reached[i][isIntersecting ? "add" : "delete"](target)
+          );
+          setOverScene([...reached[0]].some((scene) => reached[1].has(scene)));
+        },
+        { rootMargin }
+      );
+      scenes.forEach((scene) => observer.observe(scene));
+      return observer;
+    });
+    return () => observers.forEach((observer) => observer.disconnect());
   }, [reduceMotion]);
 
   useEffect(() => auto.current?.setSpeed(speed), [speed, reduceMotion]);
@@ -50,7 +76,8 @@ export function AutoScroll() {
         "auto-scroll",
         isPlaying && "is-playing",
         isNamed && !isPlaying && "is-named",
-        isHidden && "is-hidden"
+        isHidden && "is-hidden",
+        !isPlaying && !isOverScene && "is-over-text"
       )}
       role="group"
       aria-label="Auto-scroll"

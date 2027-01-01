@@ -1,4 +1,5 @@
-import { clamp, easeInOut, mix, token, whenFontReady } from "./motion";
+import { createBreather, nextFrame } from "../../../lib/frames";
+import { clamp, easeInOut, mix, token } from "./motion";
 import {
   COLUMNS,
   COUNT,
@@ -47,6 +48,8 @@ const RING_DOTS = [0.034, 0.027, 0.022, 0.018, 0.014, 0.0115, 0.0095, 0.0078, 0.
 
 const FULL_TURN = Math.PI * 2;
 const NUMERAL_FONT = "800 330px Archivo, sans-serif";
+/** How long to wait for the font. */
+const FONT_MS = 2500;
 
 const [SHEET_W, SHEET_H] = [900, 330];
 
@@ -58,7 +61,8 @@ const [SHEET_W, SHEET_H] = [900, 330];
  *   digits   digits[slot][digit] are the spots of a digit in one of 3 slots
  *   last     the exactly 500 spots of "500+", in a mixed order
  */
-function createNumbers() {
+async function createNumbers() {
+  const breathe = createBreather();
   const canvas = document.createElement("canvas");
   canvas.width = SHEET_W;
   canvas.height = SHEET_H;
@@ -94,7 +98,10 @@ function createNumbers() {
   );
   const isInside = paint([..."500+"].map((letter, i) => [letter, slots[i]]));
   let gap = 30;
-  while (grid(gap).filter(isInside).length < COUNT && gap > 4) gap -= 0.05;
+  while (grid(gap).filter(isInside).length < COUNT && gap > 4) {
+    gap -= 0.05;
+    await breathe();
+  }
 
   const points = grid(gap);
   const random = createRandom(77);
@@ -111,6 +118,7 @@ function createNumbers() {
   const last = shuffle(inside, random).map(spot);
   const digits = [[], [], []];
   for (let digit = 0; digit < 10; digit += 1) {
+    await breathe();
     const isDigit = paint([0, 1, 2].map((slot) => [String(digit), slots[slot]]));
     const edges = [1, 2].map(
       (slot) => SHEET_W / 2 + ((slots[slot - 1] + slots[slot]) / 2) * squeeze
@@ -127,7 +135,7 @@ function createNumbers() {
  * @param {HTMLCanvasElement} canvas
  * @param {{ stage: HTMLElement }} options
  */
-export function createDotsScene(canvas, { stage }) {
+export async function createDotsScene(canvas, { stage }) {
   const c = canvas.getContext("2d");
   const note = stage.querySelector("[data-note]");
   const random = createRandom(5);
@@ -135,10 +143,6 @@ export function createDotsScene(canvas, { stage }) {
   const arc = Array.from({ length: COUNT }, () => random() - 0.5);
   // Someone who prefers less motion sees the picture at rest: the final number.
   const isStill = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let numbers = null;
-  /** For every spot of the numbers: how lit it is, and how far it is pushed away. */
-  let shown = null;
-  let push = null;
   const glow = new Float32Array(COUNT);
   let w = 1;
   let h = 1;
@@ -156,12 +160,16 @@ export function createDotsScene(canvas, { stage }) {
   };
   readColors();
 
-  const readNumbers = () => {
-    numbers = createNumbers();
-    shown = new Float32Array(numbers.spots.length);
-    push = new Float32Array(numbers.spots.length * 2);
-  };
-  readNumbers();
+  // The dots are read off the letters of the site's font, but it may not come.
+  await Promise.race([
+    document.fonts?.load(NUMERAL_FONT).catch(() => {}),
+    new Promise((resolve) => setTimeout(resolve, FONT_MS)),
+  ]);
+  await nextFrame();
+  const numbers = await createNumbers();
+  /** For every spot of the numbers: how lit it is, and how far it is pushed away. */
+  const shown = new Float32Array(numbers.spots.length);
+  const push = new Float32Array(numbers.spots.length * 2);
 
   const layout = () => {
     if (w < 2 || h < 2) return;
@@ -207,12 +215,6 @@ export function createDotsScene(canvas, { stage }) {
       ]),
     };
   };
-  let isGone = false;
-  whenFontReady(NUMERAL_FONT, () => {
-    if (isGone) return;
-    readNumbers();
-    layout();
-  });
 
   const disc = ([x, y], radius) => {
     c.beginPath();
@@ -448,8 +450,6 @@ export function createDotsScene(canvas, { stage }) {
         });
       }
     },
-    dispose() {
-      isGone = true;
-    },
+    dispose() {},
   };
 }

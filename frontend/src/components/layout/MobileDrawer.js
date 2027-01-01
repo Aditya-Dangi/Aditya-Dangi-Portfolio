@@ -203,7 +203,7 @@ export function MobileDrawer({ open, onClose, activeId }) {
             <Button
               as="a"
               variant="secondary"
-              href={profile.resumeDownload}
+              href={profile.resume}
               download={profile.resumeDownloadName}
             >
               <FiDownload aria-hidden="true" />

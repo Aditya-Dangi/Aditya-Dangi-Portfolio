@@ -1,0 +1,57 @@
+/* Documents in: what to read, the four steps, and the passages. */
+.payload--tall {
+  margin-top: var(--space-3);
+}
+
+.passages {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: passage;
+  opacity: 0;
+}
+
+.passages.is-shown {
+  opacity: 1;
+  transition: opacity 300ms var(--ease-out);
+}
+
+.passages li {
+  padding-left: var(--space-3);
+  border-left: 2px solid var(--border-strong);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+  counter-increment: passage;
+  transition: border-color var(--duration-fast) var(--ease-out);
+}
+
+.passages li.is-on {
+  border-color: var(--accent);
+}
+
+.passages b {
+  display: block;
+  font-weight: var(--weight-semibold);
+}
+
+.passages b::before {
+  content: counter(passage) ". ";
+  color: var(--accent-text, var(--accent));
+}
+
+/* The start of each; the whole of it is on the page beside it. */
+.passages span {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--text-tertiary);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+@media (max-width: 899px), (max-aspect-ratio: 1/1) {
+  .payload--tall textarea {
+    height: 9rem;
+  }
+}

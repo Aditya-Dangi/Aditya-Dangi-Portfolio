@@ -1,4 +1,4 @@
-import React, { useRef } from "react";
+import React, { memo, useRef } from "react";
 import {
   motion,
   useAnimationFrame,
@@ -24,7 +24,7 @@ const PUSH = 9;
  * scrolling back up reverses it. Decorative — the names are all in the grid
  * below, so assistive tech skips this copy.
  */
-export function StackMarquee() {
+export const StackMarquee = memo(function StackMarquee() {
   const ref = useRef(null);
   const reduceMotion = usePrefersReducedMotion();
   const inView = useInView(ref);
@@ -61,6 +61,6 @@ export function StackMarquee() {
       </motion.div>
     </div>
   );
-}
+});
 
 export default StackMarquee;

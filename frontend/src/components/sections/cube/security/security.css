@@ -1,0 +1,61 @@
+/* Security: who asks for what, the three checks, and ways to cheat. */
+.room--security .room__intro {
+  margin-bottom: var(--space-4);
+}
+
+.room--security .room__help {
+  padding-top: var(--space-2);
+}
+
+/* --- cheating --- */
+.cheat h3 {
+  margin: var(--space-3) 0 var(--space-2);
+  font-size: var(--text-lg);
+}
+
+.jwt {
+  font-family: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
+  font-size: var(--text-xs);
+  display: flex;
+  margin: 0 0 var(--space-3);
+  color: var(--text-tertiary);
+}
+
+.jwt span {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.jwt span + span {
+  flex-grow: 1.8;
+}
+
+.jwt span + span::before {
+  content: ".";
+  color: var(--text-tertiary);
+}
+
+.jwt span:nth-child(2) {
+  color: var(--text-primary);
+}
+
+.jwt span:nth-child(3) {
+  color: var(--accent-text, var(--accent));
+}
+
+.cheat .payload + .room__chips {
+  margin-top: var(--space-2);
+}
+
+.cheat .room__chips svg {
+  display: inline-block;
+  margin-right: 0.3rem;
+  vertical-align: -0.1em;
+}
+
+.cheat .choice {
+  margin-top: var(--space-3);
+}

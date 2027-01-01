@@ -3,22 +3,18 @@ import {
   BoxGeometry,
   CylinderGeometry,
   DirectionalLight,
-  DynamicDrawUsage,
+  EdgesGeometry,
   Euler,
   Group,
+  IcosahedronGeometry,
   InstancedMesh,
   Mesh,
   MeshBasicMaterial,
-  MeshLambertMaterial,
   NoToneMapping,
-  Object3D,
   OrthographicCamera,
   PCFSoftShadowMap,
-  PlaneGeometry,
   PointLight,
-  Quaternion,
   Raycaster,
-  RepeatWrapping,
   Scene,
   Vector2,
   Vector3,
@@ -26,84 +22,134 @@ import {
 } from "three";
 import { createFrameLoop } from "../../../lib/frameLoop";
 import { easeSharpness, pixelRatioFor, restoreSharpness } from "../../../lib/sharpness";
-import { warmUp } from "../../../lib/warmUp";
+import { createBreather } from "../../../lib/frames";
+import { drawInPieces, warmUp } from "../../../lib/warmUp";
 import { LETTERS } from "../../../lib/letters";
-import { LETTER_UNITS, LETTER_WIDTH, createKit, gearGeometry, write } from "./kit";
+import { createAgents } from "./agentsPart";
+import { LEG, buildBeam, buildLeg as buildArchLeg, buildWall, printLeg } from "./answersPart";
+import { FLIGHT, TRAY, TRAY_AT, buildLamp, buildPole, buildTray, buildTrayLegs, drawTray, isDropped, pastOf, queued } from "./droppedPart";
+import { LETTER_UNITS, LETTER_WIDTH, createKit } from "./kit";
+import { createMachine, gapAt, scanAt } from "./machinePart";
+import { drop, ease, mix, overshoot, smooth } from "./motion";
+import {
+  ANSWER,
+  BELT_PACE,
+  DROPPED,
+  ENTRY,
+  HALF,
+  OUTER,
+  SIDE,
+  WALL,
+  alongOf,
+  buildPosts,
+  buildRollers,
+  buildSide,
+  createBelt,
+  createPages,
+  createStream,
+  layPage,
+  rowOf,
+} from "./pagesPart";
+import {
+  KEYS,
+  LOCK,
+  PLATE as SECURITY_PLATE,
+  buildKeypad,
+  buildLeg,
+  buildLock,
+  buildPlate as buildSecurityPlate,
+  drawDots,
+  keyGeometry,
+} from "./securityPart";
+import { buildFoot, buildKeyboard, buildScreen, createWriting } from "./uiPart";
+import {
+  DOTS,
+  GLASS,
+  LED,
+  PLATE as VECTOR_PLATE,
+  buildLegs,
+  buildPlate,
+  buildStacks,
+  createQuestions,
+  drawFrame,
+  drawPath,
+  floorGrid,
+  spinAt,
+} from "./vectorPart";
 
 /**
  * The hero scene: the ASD logo cube, which unfolds like a cardboard box and
- * turns out to hold a machine that sorts trades. The strip of four sides
+ * turns out to hold an AI at work: pages go in, a model reads the ones that
+ * matter, and answers come out with their proof. The strip of four sides
  * becomes its belt: front, bottom, back, lid.
  *
  * Units: one side of the cube is SIDE. +x runs down-right on screen and +z
- * down-left; the belt carries trades from +z to -z.
+ * down-left; the belt carries pages from +z to -z.
  */
 
 const { PI } = Math;
-const SIDE = 3.2;
-const HALF = SIDE / 2;
-const WALL = 0.13;
-const OUTER = SIDE + WALL * 2;
 const OPEN_SECONDS = 2.9;
 
 const LIVELY_FOR_MS = 900;
 const SHADOW_MS = 1000 / 60;
 
-/** Belt: slots of cards in two lanes, looping over the whole strip. */
-const SLOT = 0.4;
-const SLOTS = 32;
-const LOOP = SLOT * SLOTS;
-const ENTRY = 4.75;
-const EXIT = -1.75;
-
-const clamp = (x) => Math.min(1, Math.max(0, x));
-const mix = (a, b, t) => a + (b - a) * t;
-const smooth = (a, b, x) => {
-  const t = clamp((x - a) / (b - a));
-  return t * t * (3 - 2 * t);
+/** How far each part comes out of the cube, along x and up, before it goes its own way. */
+const WAYS_OUT = {
+  pages: [0, 0.9],
+  vectors: [-0.8, 0.4],
+  machine: [0, 1.25],
+  answers: [0, 1.15],
+  agents: [0.5, 0.6],
+  dropped: [0.7, 0.55],
+  security: [0.7, 0.5],
+  ui: [0.1, 0.8],
 };
-const ease = (a, b, x) => {
-  const t = clamp((x - a) / (b - a));
-  return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
-};
-/** A side dropping: gathers speed, lands, settles with one small bounce. */
-const drop = (a, b, x) => {
-  const t = clamp((x - a) / (b - a));
-  if (t < 0.72) return (t / 0.72) ** 2 * (1.6 - 0.6 * (t / 0.72));
-  const rest = (t - 0.72) / 0.28;
-  return 1 - 0.055 * Math.sin(rest * PI) * (1 - rest * 0.4);
-};
-const overshoot = (x) => {
-  const t = clamp(x) - 1;
-  return 1 + 2.3 * t ** 3 + 1.3 * t ** 2;
-};
-/** Repeatable randomness, so the pile looks the same on every visit. */
-const createRandom = (seed) => {
-  let state = seed;
-  return () => {
-    state = (state * 16807) % 2147483647;
-    return state / 2147483647;
-  };
-};
+const OUT_PACE = 9;
+/** Where the belt leaves the check. */
+const CHECK_Z = -1.75;
 
 /** What can be pointed at: where its label attaches, and what catches the pointer. */
 const PART_POINTS = {
-  trades: [-1, -0.05, 4.8],
-  sql: [-0.2, 1.6, -0.25],
+  pages: [-1, -0.05, 4.8],
+  vectors: [-0.35, 1.62, -0.15],
   machine: [-1.3, 0.1, -0.9],
-  settled: [0, 1.42, 0],
-  ai: [0.5, 0.1, 0.75],
-  flagged: [1.2, 0, -0.35],
+  answers: [0, 1.42, 0],
+  agents: [0.75, 0.1, 1.05],
+  dropped: [1.2, 0, -0.35],
   security: [0.55, 0, 0.35],
   ui: [0.3, -0.1, 1.2],
 };
 
-export function createCubeScene(canvas, { still = false, light = false, onLayout }) {
+/** How far parts fade that have nothing to do with what was picked, and while they are pointed at. */
+const FADED = 0.88;
+const POINTED_AT = 0.45;
+const LOOK_PACE = 7;
+/** How far the screen goes to the front, in both directions, when it has faded. */
+const ASIDE = 0.95;
+/**
+ * What is grey and what fades, for each thing that can be picked. `docamend`
+ * stands for all parts without a look of their own; the machine has the logo
+ * on it and always stays.
+ */
+const FULL = [0, 0];
+const GREY = [1, 0];
+const LOOKS = {
+  all: { docamend: FULL, ui: GREY, security: GREY, agents: GREY },
+  docamend: { docamend: FULL, ui: GREY, security: GREY, agents: [1, FADED] },
+  bank: { docamend: [0, FADED], ui: [1, FADED], security: FULL, agents: [1, FADED] },
+  technologies: { docamend: [0, FADED], ui: FULL, security: FULL, agents: FULL },
+};
+const lookOf = (id) => (id === "machine" ? null : id in LOOKS.all ? id : "docamend");
+
+export async function createCubeScene(canvas, { still = false, light = false, onLayout }) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.toneMapping = NoToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate = false;
+
+  const breathe = createBreather();
+  await breathe();
 
   const kit = createKit();
   const { Part } = kit;
@@ -131,9 +177,7 @@ export function createCubeScene(canvas, { still = false, light = false, onLayout
   /* ---- the six sides ---------------------------------------------------- */
   const side = (parent, tone, w, d, cx, cz, x = 0, z = 0) => {
     const part = new Part(parent, x, 0, z);
-    part.box(tone, w, WALL - 0.012, d, cx, -WALL, cz, { edge: tone === "mid" ? "base" : tone });
-    // The inside is dark whatever colour the logo face is.
-    part.box("base", w - 0.02, 0.012, d - 0.02, cx, -0.012, cz, { edge: null });
+    buildSide(part, tone, w, d, cx, cz);
     return part;
   };
   const bottom = side(root, "base", SIDE, SIDE, 0, 0);
@@ -152,8 +196,11 @@ export function createCubeScene(canvas, { still = false, light = false, onLayout
     c.fillStyle = css[ink];
     c.fill(new Path2D(LETTERS[letter]), "evenodd");
   };
+  await breathe();
   front.decal("underFront", OUTER - 0.04, SIDE - 0.04, 0, -WALL, HALF, logoFace("A", "text", "bg"));
+  await breathe();
   right.decal("underRight", SIDE - 0.04, SIDE - 0.04, HALF, -WALL, 0, logoFace("D", "face", "bg"));
+  await breathe();
   lid.decal("underLid", SIDE + WALL - 0.04, OUTER - 0.04, 0, -WALL, -(SIDE + WALL) / 2, logoFace("S", "accent", "onAccent"));
 
   // Hinges and corner bolts.
@@ -172,158 +219,20 @@ export function createCubeScene(canvas, { still = false, light = false, onLayout
   });
 
   /* ---- belt -------------------------------------------------------------- */
-  const beltTexture = kit.texture(1, 0.125, (c, w, h, css) => {
-    c.fillStyle = css.ink;
-    c.fillRect(0, 0, w, h);
-    c.fillStyle = css.faint;
-    c.fillRect(0, 0, w, h * 0.09);
-  }, 512);
-  beltTexture.wrapT = RepeatWrapping;
-  beltTexture.repeat.set(1, SIDE / SLOT);
-  const beltMaterial = new MeshLambertMaterial({
-    map: beltTexture,
-    polygonOffset: true,
-    polygonOffsetFactor: -1,
-    polygonOffsetUnits: -1,
-  });
-  [[bottom, 0], [front, HALF], [back, -HALF], [lid, -HALF]].forEach(([part, z]) => {
-    const belt = new Mesh(new PlaneGeometry(2.05, SIDE), beltMaterial);
-    belt.rotation.x = -PI / 2;
-    belt.position.set(0, 0.008, z);
-    belt.receiveShadow = true;
-    part.group.add(belt);
-    [-1, 1].forEach((edge) => {
-      part.box("raised", 0.1, 0.13, SIDE - 0.04, edge * 1.1, 0, z);
-      if (part === bottom) return;
-      // Rollers along the outside of the rails.
-      for (let i = 0; i < 7; i += 1) {
-        part.drum("base", 0.09, 0.05, edge * 1.4, 0, z - 1.26 + i * 0.42);
-      }
-    });
-  });
-  [-1.1, 1.1].forEach((x) => {
-    front.box("mid", 0.17, 0.26, 0.17, x, 0, SIDE - 0.1);
-    front.box("accent", 0.17, 0.05, 0.17, x, 0.26, SIDE - 0.1);
-  });
+  await breathe();
+  const belt = createBelt(kit);
+  for (const [part, z] of [[bottom, 0], [front, HALF], [back, -HALF], [lid, -HALF]]) {
+    await breathe();
+    belt.lay(part, z);
+    if (part !== bottom) buildRollers(part, z);
+  }
+  buildPosts(front);
 
   /* ---- the machine: a gate with three layers floating above it ------------ */
+  await breathe();
   const machine = new Group();
   root.add(machine);
-  const GATE = 1.42;
-  const gate = new Part(machine);
-  [-1.32, 1.32].forEach((x) => {
-    gate.box("base", 0.32, GATE, 2.3, x, 0, 0);
-    gate.box("raised", 0.42, 0.1, 2.42, x, 0, 0);
-    gate.decal("left", 0.32, GATE, x, GATE / 2, 1.15, (c, w, h, css) => {
-      for (let i = 0; i < 6; i += 1) {
-        c.fillStyle = i % 3 === 0 ? css.accent : css.dim;
-        c.fillRect(0.08, 0.16 + i * 0.17, w - 0.16, 0.06);
-      }
-    });
-  });
-  gate.decal("right", 2.3, GATE, 1.48, GATE / 2, 0, (c, w, h, css) => {
-    c.strokeStyle = css.dim;
-    c.lineWidth = 0.014;
-    c.strokeRect(0.1, 0.1, w - 0.2, h - 0.3);
-    write(c, "MATCH", 0.24, 0.32, 0.2, css.text, "left");
-    for (let i = 0; i < 3; i += 1) {
-      const y = 0.56 + i * 0.2;
-      c.fillStyle = css.dim;
-      c.fillRect(0.24, y, 1.1 - (i % 2) * 0.32, 0.05);
-      c.strokeStyle = i === 1 ? css.soft : css.accent;
-      c.lineWidth = 0.05;
-      c.beginPath();
-      c.moveTo(1.78, y);
-      c.lineTo(1.84, y + 0.07);
-      c.lineTo(1.98, y - 0.08);
-      c.stroke();
-    }
-  });
-  // The scanner frame trades pass under.
-  gate.ink([-1.12, 0.02, 1.16, -1.12, GATE - 0.03, 1.16, 1.12, 0.02, 1.16, 1.12, GATE - 0.03, 1.16, -1.12, GATE - 0.03, 1.16, 1.12, GATE - 0.03, 1.16], "glow");
-  gate.done();
-  const scanner = new Mesh(
-    new PlaneGeometry(2.2, GATE),
-    kit.accentMaterial({ transparent: true, opacity: 0, depthWrite: false, side: 2 })
-  );
-  scanner.position.set(0, GATE / 2, 1.16);
-  machine.add(scanner);
-
-  const PLATE = 3.02;
-  const layerSql = new Part(machine, 0, GATE, 0);
-  layerSql.slab("raised", PLATE, 0.2, PLATE, 0.14, 0, 0, 0);
-  layerSql.stack(["base", "accent"], 0.27, 0.12, 0.3, 0.2, 1.05, 0.03);
-  layerSql.stack(["base", "base"], 0.19, 0.12, 0.98, 0.2, 0.72, 0.03);
-  layerSql.decal("top", PLATE, PLATE, 0, 0.2, 0, (c, w, h, css) => {
-    write(c, "SQL", 1.98, 2.56, 0.42, css.text);
-    c.strokeStyle = css.dim;
-    c.lineWidth = 0.022;
-    c.beginPath();
-    c.moveTo(0.2, 2.35);
-    c.lineTo(0.2, 1.2);
-    c.lineTo(0.75, 1.2);
-    c.moveTo(0.38, 2.7);
-    c.lineTo(1.2, 2.7);
-    c.lineTo(1.2, 2.45);
-    c.moveTo(2.55, 2.1);
-    c.lineTo(2.8, 2.1);
-    c.moveTo(2.55, 2.0);
-    c.lineTo(2.72, 2.0);
-    c.stroke();
-  });
-  layerSql.done();
-
-  const layerApi = new Part(machine);
-  layerApi.slab("base", PLATE, 0.1, PLATE, 0.14, 0, 0, 0);
-  layerApi.decal("top", PLATE, PLATE, 0, 0.1, 0, (c, w, h, css) => {
-    c.fillStyle = css.dim;
-    [[0.2, 1.9, 0.5], [0.2, 2.05, 0.34], [0.2, 2.2, 0.44], [2.45, 1.5, 0.4], [2.45, 1.62, 0.26]].forEach(([x, y, l]) =>
-      c.fillRect(x, y, l, 0.035)
-    );
-    c.strokeStyle = css.accent;
-    c.lineWidth = 0.025;
-    c.setLineDash([0.07, 0.06]);
-    c.beginPath();
-    c.moveTo(1.35, 2.75);
-    c.lineTo(2.85, 2.75);
-    c.stroke();
-  });
-  layerApi.box("ink", 0.62, 0.1, 0.86, 0.95, 0.1, -0.78, { edge: "base" });
-  layerApi.decal("top", 0.86, 0.62, 0.95, 0.2, -0.78, (c, w, h, css) => write(c, "API", w / 2, h / 2, 0.32, css.text));
-  layerApi.done();
-
-  const HOLES = [
-    { x: -0.72, z: 0.72, r: 0.44 },
-    { x: -0.76, z: -0.62, w: 0.86, d: 1.2 },
-  ];
-  const layerTop = new Part(machine);
-  layerTop.slab("accent", PLATE, 0.13, PLATE, 0.14, 0, 0, 0, HOLES);
-  layerTop.letters("mark", 1.02, 0.05, 0.72, 0.13, 0);
-  layerTop.done();
-  const puck = new Part(machine, -0.72, 0, 0.72);
-  puck.drum("accent", 0.42, 0.17, 0, 0, 0);
-  puck.done();
-
-  const pins = [];
-  [layerApi, layerTop].forEach((above) => {
-    [[-1.32, 1.32], [1.32, 1.32], [1.32, -1.32], [-1.32, -1.32]].forEach(([x, z]) => {
-      const pin = new Mesh(new CylinderGeometry(0.045, 0.045, 1, 14), kit.fills.mid);
-      pin.position.set(x, 0, z);
-      pin.castShadow = true;
-      machine.add(pin);
-      pins.push([pin, above]);
-    });
-  });
-
-  const gears = [];
-  const addGear = (parent, tone, r, teeth, x, y, z, ratio, depth = 0.16) => {
-    const part = new Part(parent, x, y, z);
-    part.solid(tone, gearGeometry(r, teeth, depth));
-    part.done();
-    gears.push([part.group, ratio]);
-  };
-  addGear(layerApi.group, "mid", 0.5, 14, 0.62, 0.1, 0.92, 1);
-  addGear(layerApi.group, "accent", 0.32, 9, 1.08, 0.1, 0.24, -14 / 9);
+  const works = createMachine(kit, machine);
 
   /* ---- things that float over the opened sides --------------------------- */
   const floats = [];
@@ -331,15 +240,9 @@ export function createCubeScene(canvas, { still = false, light = false, onLayout
     const part = new Part(parent, x, 0, z);
     build(part);
     part.done();
-    floats.push({ id, group: part.group, y, order, phase: floats.length * 1.7 });
+    floats.push({ id, group: part.group, x, y, z, order, phase: floats.length * 1.7 });
     return part;
   };
-  const dashes = (part, x, z, from, to) => {
-    const points = [];
-    for (let y = from; y > to; y -= 0.09) points.push(x, y, z, x, Math.max(to, y - 0.045), z);
-    part.ink(points, "glow");
-  };
-
   const leds = [];
   const addLed = (part, x, y, z, size = 0.07) => {
     const led = new Mesh(new BoxGeometry(size, size, 0.02), kit.accentMaterial());
@@ -348,125 +251,70 @@ export function createCubeScene(canvas, { still = false, light = false, onLayout
     leds.push([led, leds.length]);
   };
 
-  const sql = float("sql", left.group, -2.1, 0.42, 0.15, 0, (part) => {
-    part.slab("raised", 2.5, 0.16, 2.4, 0.18, 0, 0, 0);
-    part.stack(["base", "base", "accent"], 0.62, 0.38, -0.2, 0.16, -0.25);
-    part.stack(["base", "paper"], 0.32, 0.24, 0.72, 0.16, 0.62);
-    for (let i = 0; i < 3; i += 1) {
-      const y = 0.16 + i * 0.27;
-      part.box("base", 0.62, 0.23, 0.62, -0.78, y, 0.78);
-      part.decal("left", 0.62, 0.23, -0.78, y + 0.115, 1.09, (c, w, h, css) => {
-        c.fillStyle = css.dim;
-        for (let k = 0; k < 4; k += 1) c.fillRect(0.26 + k * 0.08, h / 2 - 0.05, 0.035, 0.1);
-      });
-      addLed(part, -0.98, y + 0.115, 1.1);
-    }
-    part.decal("floor", 2.5, 2.4, 0, 0.16, 0, (c, w, h, css) => {
-      c.strokeStyle = css.dim;
-      c.lineWidth = 0.02;
-      c.strokeRect(0.12, 0.12, w - 0.24, h - 0.24);
-      c.strokeStyle = css.accent;
-      c.lineWidth = 0.03;
-      c.beginPath();
-      c.moveTo(1.6, 1.1);
-      c.lineTo(w - 0.12, 1.1);
-      c.stroke();
+  await breathe();
+  const vectors = float("vectors", left.group, -2.1, 0.42, 0.15, 0, (part) => {
+    buildPlate(part);
+    buildStacks(part);
+    buildLegs(part);
+    addLed(part, ...LED);
+    part.decal("floor", VECTOR_PLATE[0], VECTOR_PLATE[2], 0, VECTOR_PLATE[1], 0, (...on) => {
+      drawFrame(...on);
+      drawPath(...on);
     });
-    [[-1.05, 1], [1.05, 1], [1.05, -1]].forEach(([x, z]) => dashes(part, x, z, 0, -0.4));
+  });
+  const space = new Part(vectors.group, GLASS.x, GLASS.y + GLASS.side / 2, GLASS.z);
+  space.ink(new EdgesGeometry(new BoxGeometry(GLASS.side, GLASS.side, GLASS.side)).attributes.position.array, "raised");
+  space.ink(floorGrid(GLASS.side).map((at, i) => (i % 3 === 1 ? -GLASS.side / 2 : at)), "ink");
+  DOTS.forEach(({ at, tone, size: r }) => {
+    space.solid(tone, new IcosahedronGeometry(r, 1), ...at, { edge: null });
+  });
+  space.done();
+  const showQuestions = createQuestions(Part, space.group);
+
+  await breathe();
+  const dropped = float("dropped", right.group, TRAY_AT[0] - HALF, TRAY_AT[1], TRAY_AT[2], 1, (part) => {
+    buildTray(part);
+    part.decal("floor", TRAY[0], TRAY[2], 0, TRAY[1], 0, drawTray);
+    buildPole(part);
+    buildLamp(part);
+    buildTrayLegs(part);
   });
 
-  const TRAY_Y = 0.38;
-  const flagged = float("flagged", right.group, 1.72, TRAY_Y, -0.6, 1, (part) => {
-    part.slab("raised", 2.6, 0.14, 1.5, 0.16, 0, 0, 0);
-    part.decal("floor", 2.6, 1.5, 0, 0.14, 0, (c, w, h, css) => {
-      c.setLineDash([0.09, 0.07]);
-      c.strokeStyle = css.accent;
-      c.lineWidth = 0.03;
-      c.strokeRect(0.16, 0.16, w - 0.32, h - 0.32);
-    });
-    part.drum("mid", 0.05, 0.62, 1.12, 0.14, -0.58);
-    part.drum("accent", 0.1, 0.14, 1.12, 0.76, -0.58);
-    [[-1.1, 0.55], [1.1, 0.55]].forEach(([x, z]) => dashes(part, x, z, 0, -0.36));
-  });
-
+  await breathe();
   const security = float("security", right.group, 2.0, 0.5, 0.98, 2, (part) => {
-    part.slab("base", 1.5, 0.1, 0.92, 0.12, 0, 0, 0);
-    part.box("ink", 0.5, 0.06, 0.6, 0.36, 0.1, 0, { edge: "base" });
-    part.decal("floor", 1.5, 0.92, 0, 0.1, 0, (c, w, h, css) => {
-      drawLock(c, 0.4, 0.42, 0.24, css);
-      c.fillStyle = css.accent;
-      for (let i = 0; i < 4; i += 1) c.fillRect(0.2 + i * 0.12, 0.76, 0.06, 0.06);
-    });
-    part.decal("floor", 0.5, 0.6, 0.36, 0.16, 0, (c, w, h, css) => {
-      for (let i = 0; i < 9; i += 1) {
-        c.fillStyle = i === 4 ? css.accent : css.dim;
-        c.fillRect(0.08 + (i % 3) * 0.125, 0.12 + Math.floor(i / 3) * 0.13, 0.085, 0.085);
-      }
-    });
-    dashes(part, 0.62, 0.36, 0, -0.48);
+    buildSecurityPlate(part);
+    buildKeypad(part);
+    KEYS.forEach(({ at, tone }) => part.solid(tone, keyGeometry(), ...at, { edge: null }));
+    // Lying on its back.
+    buildLock(part, part, 1, (geometry) => geometry.rotateX(-PI / 2).translate(...LOCK.at));
+    part.decal("floor", SECURITY_PLATE[0], SECURITY_PLATE[2], 0, SECURITY_PLATE[1], 0, drawDots);
+    buildLeg(part);
   });
 
-  const bars = [];
+  await breathe();
   const ui = float("ui", root, 3.05, -0.05, 3.1, 3, (part) => {
-    part.slab("raised", 1.5, 0.12, 2.5, 0.14, 0.12, 0, 0);
-    part.box("mid", 0.22, 0.1, 0.8, -0.2, 0.12, 0);
-    part.box("paper", 0.1, 1.42, 2.15, -0.2, 0.22, 0);
-    part.decal("right", 2.07, 1.34, -0.15, 0.93, 0, drawDashboard, 400);
-    part.box("base", 0.42, 0.05, 1.2, 0.44, 0.12, 0.12);
-    part.decal("floor", 0.42, 1.2, 0.44, 0.17, 0.12, (c, w, h, css) => {
-      c.fillStyle = css.dim;
-      for (let i = 0; i < 27; i += 1) c.fillRect(0.05 + (i % 3) * 0.115, 0.06 + Math.floor(i / 3) * 0.122, 0.085, 0.09);
-    });
-    part.slab("mid", 0.16, 0.05, 0.22, 0.07, 0.44, 0.12, -0.75);
+    buildFoot(part);
+    buildScreen(part);
+    buildKeyboard(part);
   });
-  // The chart is made of real bars, so it can move.
-  for (let i = 0; i < 6; i += 1) {
-    const hot = i === 3 || i === 5;
-    const geometry = new BoxGeometry(0.05, 1, 0.15).translate(0, 0.5, 0);
-    const bar = new Mesh(geometry, hot ? kit.fills.accent : kit.fills.mid);
-    bar.position.set(-0.13, 0.36, 0.36 - i * 0.235);
-    ui.group.add(bar);
-    bars.push([bar, [0.28, 0.46, 0.36, 0.66, 0.5, 0.82][i]]);
-  }
+  const writing = createWriting(kit, ui.group);
 
-  const tokens = [];
-  const ai = float("ai", root, 3.35, 0.55, -3.5, 4, (part) => {
-    part.slab("raised", 1.9, 0.14, 1.9, 0.18, 0, 0, 0);
-    part.chip(1.4, 0, 0.14, 0);
-    part.decal("top", 0.86, 0.86, 0, 0.52, 0, (c, w, h, css) => write(c, "AI", w / 2, h / 2, 0.5, css.onAccent));
-    [[-0.8, 0.8], [0.8, 0.8], [0.8, -0.8]].forEach(([x, z]) => {
-      part.drum("mid", 0.06, 0.05, x, 0.14, z);
-      dashes(part, x, z, 0, -0.55);
-    });
+  await breathe();
+  let crew;
+  const agents = float("agents", root, 3.4, 0.55, -3.5, 4, (part) => {
+    crew = createAgents(kit, { plate: part, legs: part, chip: part });
   });
-  for (let i = 0; i < 5; i += 1) {
-    const token = new Mesh(new BoxGeometry(0.13, 0.13, 0.13), i % 2 ? kit.fills.paper : kit.fills.accent);
-    ai.group.add(token);
-    tokens.push(token);
-  }
 
-  const settled = float("settled", lid.group, 0, 0, -2.3, 5, (part) => {
-    [-1.36, 1.36].forEach((x) => {
-      part.box("base", 0.24, 1.22, 0.42, x, 0, 0);
-      part.box("raised", 0.34, 0.1, 0.52, x, 0, 0);
-    });
-    part.box("raised", 3.02, 0.2, 0.5, 0, 1.22, 0);
-    part.box("base", 2.0, 1.0, 0.1, 0, 0, -0.78);
-    part.decal("left", 3.02, 0.2, 0, 1.32, 0.25, (c, w, h, css) => {
-      for (let i = 0; i < 14; i += 1) {
-        c.fillStyle = i % 5 === 2 ? css.accent : css.dim;
-        c.fillRect(0.2 + i * 0.19, 0.07, 0.11, 0.06);
-      }
-    });
-    part.decal("right", 0.42, 1.22, 1.48, 0.61, 0, (c, w, h, css) => {
-      for (let i = 0; i < 4; i += 1) {
-        c.fillStyle = i === 1 ? css.accent : css.dim;
-        c.fillRect(0.1, 0.2 + i * 0.2, 0.22, 0.06);
-      }
-    });
+  await breathe();
+  const answers = float("answers", lid.group, 0, 0, -2.3, 5, (part) => {
+    [-LEG.x, LEG.x].forEach((x) => buildArchLeg(part, x));
+    printLeg(part, 1.48);
+    buildBeam(part);
+    buildWall(part);
   });
 
   // Printed on the inside of the two side walls.
+  await breathe();
   left.decal("floor", SIDE, SIDE, -HALF, 0, 0, (c, w, h, css) => {
     c.strokeStyle = css.faint;
     c.lineWidth = 0.018;
@@ -479,6 +327,7 @@ export function createCubeScene(canvas, { still = false, light = false, onLayout
     c.lineTo(w, 1.75);
     c.stroke();
   });
+  await breathe();
   right.decal("floor", SIDE, SIDE, HALF, 0, 0, (c, w, h, css) => {
     c.strokeStyle = css.faint;
     c.lineWidth = 0.018;
@@ -491,7 +340,10 @@ export function createCubeScene(canvas, { still = false, light = false, onLayout
     }
   });
 
-  [bottom, front, back, lid, left, right].forEach((part) => part.done());
+  for (const part of [bottom, front, back, lid, left, right]) {
+    await breathe();
+    part.done();
+  }
 
   // Signals travelling between the parts.
   const signals = [
@@ -505,112 +357,62 @@ export function createCubeScene(canvas, { still = false, light = false, onLayout
     return { mesh, path, total };
   });
 
-  /* ---- trades ------------------------------------------------------------ */
-  const cardFace = (fill, ink, stamp) =>
-    kit.texture(0.76, 0.49, (c, w, h, css) => {
-      c.fillStyle = css[fill];
-      c.fillRect(0, 0, w, h);
-      c.strokeStyle = css.dim;
-      c.lineWidth = 0.014;
-      c.strokeRect(0.006, 0.006, w - 0.012, h - 0.012);
-      c.fillStyle = css[ink];
-      c.fillRect(0.075, 0.095, 0.32, 0.05);
-      c.fillRect(0.075, 0.225, 0.22, 0.03);
-      c.fillRect(0.075, 0.345, 0.42, 0.035);
-      c.fillStyle = css[stamp];
-      c.fillRect(0.57, 0.09, 0.11, 0.09);
-    }, 300);
-  const cardGeometry = new BoxGeometry(0.76, 0.49, 0.055);
-  const CARD_TONES = [
-    ["paper", "paper", "soft", "accent"],
-    ["mid", "face", "dim", "accent"],
-    ["accent", "accent", "onAccent", "onAccent"],
-  ];
-  const cards = CARD_TONES.map(([tone, ...face]) => {
-    const edge = kit.fills[tone];
-    const printed = new MeshLambertMaterial({ map: cardFace(...face) });
-    const mesh = new InstancedMesh(cardGeometry, [edge, edge, edge, edge, printed, printed], SLOTS * 4 + 12);
-    mesh.instanceMatrix.setUsage(DynamicDrawUsage);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    mesh.frustumCulled = false;
-    root.add(mesh);
-    return mesh;
-  });
+  /* ---- pages in, answers out --------------------------------------------- */
+  const stream = createStream(light);
+  await breathe();
+  const pages = createPages(kit, root, stream.length + 12);
+  const turned = new Euler();
 
-  const random = createRandom(7);
-  const trades = [];
-  for (let slot = 0; slot < SLOTS; slot += 1) {
-    for (let lane = 0; lane < 2; lane += 1) {
-      for (let level = 0; level < (light ? 1 : 2); level += 1) {
-        const isFlagged = slot % 8 === 4 && lane === 1 && level === 0;
-        const tone = isFlagged ? 2 : Number((slot * 7 + lane * 3 + level * 5) % 9 === 0);
-        trades.push({ slot, lane, level, tone, jitter: Array.from({ length: 6 }, () => random() * 2 - 1) });
-      }
-    }
-  }
-
-  const dummy = new Object3D();
-  const upright = new Quaternion();
-  const tumble = new Quaternion();
-  const pose = new Quaternion();
-  const euler = new Euler();
-  const counts = [0, 0, 0];
-  const place = (tone, x, y, z, scale) => {
-    if (scale < 0.01) return;
-    dummy.position.set(x, y, z);
-    dummy.quaternion.copy(pose);
-    dummy.scale.setScalar(scale);
-    dummy.updateMatrix();
-    cards[tone].setMatrixAt(counts[tone], dummy.matrix);
-    counts[tone] += 1;
-  };
-
-  const layCards = (openness, travelled, trayY) => {
-    counts.fill(0);
-    trades.forEach(({ slot, lane, level, tone, jitter }) => {
-      const along = (slot * SLOT + travelled) % LOOP;
+  const layPages = (openness, travelled) => {
+    pages.begin();
+    // Without Docamend there is nothing to read.
+    const left = 1 - looks.docamend.value.y / FADED;
+    // Those on a part that is out of its place go along with it.
+    const out = (id) => (puller === id ? pulled : 0);
+    const tray = [dropped.group.position.x - TRAY_AT[0] + HALF, dropped.group.position.y];
+    stream.forEach((page) => {
+      const along = alongOf(page, travelled);
       const z = ENTRY - along;
-      const from = 0.8 + Math.abs(z) * 0.012 + level * 0.03;
-      const shown = smooth(from, from + 0.1, openness);
+      const from = 0.8 + Math.abs(z) * 0.012 + page.level * 0.03;
+      const shown = smooth(from, from + 0.1, openness) * left;
       if (shown < 0.01) return;
 
-      const mess = smooth(1.45, 2.5, z);
-      const early = smooth(1.7, 4.7, z);
-      const laneX = lane ? 0.42 : -0.42;
-      const rowY = 0.27 + level * 0.52;
-
-      if (tone === 2) {
-        // Flagged trades hop off onto the tray and queue there.
-        const fly = (past) => {
-          const t = smooth(0, 2, past);
+      if (isDropped(page)) {
+        // Points without proof hop off onto the tray and queue there.
+        const past = pastOf(page, travelled);
+        if (past > 0 && !(gone === "dropped" && past >= FLIGHT)) {
+          const t = smooth(0, FLIGHT, past);
           const arc = Math.sin(t * PI);
-          pose.setFromEuler(euler.set(arc * 0.5, (t * PI) / 2 + arc * 0.3, -arc * 0.6));
-          const queued = Math.max(0, past - 2) * 0.17;
-          place(2, mix(laneX, 2.45, t) + queued, mix(rowY, trayY + 0.39, t) + arc * 1.2, mix(EXIT, -0.6, t), (1 - smooth(10.6, 11.6, past)) * shown);
-        };
-        const past = EXIT - z;
-        if (past > 0) return fly(past);
-        if (past + LOOP < 11.7) fly(past + LOOP);
+          const [laneX, rowY] = rowOf(page);
+          const [x, y, atZ, size] = queued(past);
+          pages.pose.setFromEuler(turned.set(arc * 0.5, (t * PI) / 2 + arc * 0.3, -arc * 0.6));
+          pages.place(
+            DROPPED,
+            mix(laneX, TRAY_AT[0] + x + tray[0], t),
+            mix(rowY, tray[1] + y, t) + arc * 1.2,
+            mix(CHECK_Z, TRAY_AT[2] + atZ, t),
+            size * shown
+          );
+        }
+        if (z < CHECK_Z) return;
       }
 
-      tumble.setFromEuler(euler.set(jitter[0] * 1.5, jitter[1] * 1.7, jitter[2] * 1.5));
-      pose.copy(upright).slerp(tumble, mess);
-      const falling = (1 - smooth(0, 0.75, along)) * 2 + (1 - shown) * 0.6;
-      const pileY = 0.3 + (level * 0.7 + Math.abs(jitter[4]) * 0.45) * (0.7 + early * 0.5);
-      place(
-        tone,
-        mix(laneX, laneX * 0.9 + jitter[3] * 0.42, mess),
-        mix(rowY, pileY, mess) + falling,
-        z + jitter[5] * 0.28 * mess,
-        smooth(0, 0.3, along) * shown * (1 - smooth(11.75, 12.05, along))
-      );
+      const [x, y, atZ, size] = layPage(pages, page, along, shown);
+      const lifted = z > HALF ? out("pages") : 0;
+      if (lifted && gone === "pages") return;
+      // None hangs half over the edge.
+      const edge = lifted ? mix(1, smooth(HALF, HALF + 0.3, z), lifted) : 1;
+      pages.place(page.tone === 0 && z < 0 ? ANSWER : page.tone, x, y + lifted * WAYS_OUT.pages[1], atZ, size * edge);
     });
-    cards.forEach((mesh, i) => {
-      mesh.count = counts[i];
-      mesh.instanceMatrix.needsUpdate = true;
-    });
+    pages.end();
   };
+
+  /* ---- what is grey or faded --------------------------------------------- */
+  const looks = Object.fromEntries(Object.keys(LOOKS.all).map((id) => [id, kit.createLook()]));
+  const apart = [machine, ui.group, security.group, agents.group];
+  kit.wear(root, looks.docamend, (object) => apart.includes(object));
+  kit.wear(security.group, looks.security);
+  kit.wear(agents.group, looks.agents);
 
   /* ---- pointing at things ------------------------------------------------- */
   const hidden = new MeshBasicMaterial({ visible: false });
@@ -623,40 +425,65 @@ export function createCubeScene(canvas, { still = false, light = false, onLayout
     targets.push(mesh);
   };
   target("machine", machine, 3.1, 3.7, 3.1, 0, 0, 0);
-  target("trades", root, 2.6, 1.5, 3.1, 0, 0, 3.2);
-  target("settled", root, 3, 1.4, 6.1, 0, 0, -4.8);
+  target("pages", root, 2.6, 1.5, 3.1, 0, 0, 3.2);
+  target("answers", root, 3, 1.4, 6.1, 0, 0, -4.8);
   // These reach below their part, so it cannot lift out from under the pointer.
   const reach = 0.3;
-  target("sql", sql.group, 2.5, 1.5 + reach, 2.4, 0, -reach, 0);
-  target("flagged", flagged.group, 2.6, 0.8 + reach, 1.5, 0, -reach, 0);
+  target("vectors", vectors.group, 2.5, 1.6 + reach, 2.4, 0, -reach, 0);
+  target("dropped", dropped.group, 2.6, 0.8 + reach, 1.5, 0, -reach, 0);
   target("security", security.group, 1.5, 0.3 + reach, 0.92, 0, -reach, 0);
   target("ui", ui.group, 1.5, 1.7 + reach, 2.5, 0.1, -reach, 0);
-  target("ai", ai.group, 1.9, 1.1 + reach, 1.9, 0, -reach, 0);
+  target("agents", agents.group, 2.5, 0.7 + reach, 2.5, 0, -reach, 0);
   const cubeTarget = new Mesh(new BoxGeometry(OUTER, OUTER, OUTER), hidden);
   cubeTarget.position.y = HALF;
   root.add(cubeTarget);
 
+  // What only the rooms draw with. Its programs are built along with the others,
+  // in time for the first one that is opened.
+  const forRooms = new Group();
+  const speck = new BoxGeometry(0.01, 0.01, 0.01);
+  forRooms.add(
+    new Mesh(speck, kit.dress(new MeshBasicMaterial({ map: kit.textures[0] }))),
+    new InstancedMesh(speck, kit.accentMaterial(), 1)
+  );
+  forRooms.visible = false;
+  root.add(forRooms);
+
   const anchors = {
-    trades: root,
-    machine: layerTop.group,
-    sql: sql.group,
-    settled: settled.group,
-    flagged: flagged.group,
+    pages: root,
+    machine: works.layers[2],
+    vectors: vectors.group,
+    answers: answers.group,
+    dropped: dropped.group,
     security: security.group,
     ui: ui.group,
-    ai: ai.group,
+    agents: agents.group,
   };
+  /** What comes out of the cube, and where it stands. */
+  const bodies = { ...anchors, pages: front.group, machine };
 
   /* ---- state and frame ---------------------------------------------------- */
   const size = { w: 1, h: 1 };
+  /** Until then nobody sees it, and nothing outside has to follow it. */
+  let isReady = false;
+  let lineScale = 1;
   const lifts = Object.fromEntries(Object.keys(PART_POINTS).map((id) => [id, 0]));
   const lean = new Vector2();
   const leanTo = new Vector2();
   let wanted = still ? 1 : 0;
   let openness = wanted;
   let active = null;
+  let view = "all";
+  /** Goes from the words of Docamend on the machine, at 0, to those of AI Bank. */
+  let words = 0;
   let peek = 0;
   let isPeeking = false;
+  /** A part that is shown somewhere else for now. */
+  let gone = null;
+  /** The part that comes out, whether it is on its way out, and how far it is. */
+  let puller = null;
+  let isPulled = false;
+  let pulled = 0;
   let travelled = 0;
   let clock = 0;
   let lastShadow = 0;
@@ -701,7 +528,7 @@ export function createCubeScene(canvas, { still = false, light = false, onLayout
 
     const q = openness;
     const settledIn = smooth(0.88, 1, q);
-    if (!still) travelled += dt * settledIn * (1.55 + lifts.trades * 1.1 + lifts.settled * 1.1);
+    if (!still) travelled += dt * settledIn * (BELT_PACE + lifts.pages * 1.1 + lifts.answers * 1.1);
 
     const fold = (a, b) => ((1 - drop(a, b, q)) * PI) / 2;
     lid.group.rotation.x = fold(0.13, 0.55) - peek * 0.16;
@@ -713,38 +540,45 @@ export function createCubeScene(canvas, { still = false, light = false, onLayout
 
     // The layers sit flat inside the cube, then spread and breathe.
     const spread = smooth(0.55, 0.95, q);
-    const breath = Math.sin(clock * 1.3) * 0.035 * settledIn;
-    const gap = mix(0.3, 0.68 + lifts.machine * 0.2, spread) + breath;
-    layerApi.group.position.y = GATE + 0.2 + gap;
-    layerTop.group.position.y = layerApi.group.position.y + 0.1 + gap;
-    puck.group.position.y = layerTop.group.position.y + mix(0, 0.36 + lifts.machine * 0.16 + breath * 2, spread);
-    pins.forEach(([pin, above]) => {
-      pin.scale.y = gap;
-      pin.position.y = above.group.position.y - gap / 2;
-    });
-    gears.forEach(([gear, ratio]) => {
-      gear.rotation.y = travelled * 0.55 * ratio;
-    });
-    scanner.material.opacity = settledIn * (0.13 + 0.05 * Math.sin(clock * 3));
+    const { gap, float: over } = gapAt(clock, lifts.machine, spread, settledIn);
+    works.spread(gap, gap, over);
+    works.readAlong(clock, spread * (0.8 + lifts.machine * 0.4));
+    works.scanner.material.opacity = settledIn * scanAt(clock);
     glow.intensity = settledIn * 2.2 + 8 * smooth(0.12, 0.35, q) * (1 - smooth(0.6, 0.85, q));
 
-    floats.forEach(({ id, group, y, order, phase }) => {
+    // Closed, it is the logo, and all of it can be seen.
+    const settled = smooth(0.55, 0.9, q);
+    const look = still ? 1 : 1 - Math.exp(-dt * LOOK_PACE);
+    Object.entries(looks).forEach(([id, { value }]) => {
+      const [grey, faded] = isPulled && lookOf(puller) === id ? FULL : LOOKS[view][id];
+      value.x = mix(value.x, grey * settled, look);
+      value.y = mix(value.y, faded * settled * (active && lookOf(active) === id ? POINTED_AT : 1), look);
+    });
+    words = mix(words, view === "bank" ? 1 : 0, look);
+    works.setWords(words);
+
+    pulled = mix(pulled, isPulled ? 1 : 0, 1 - Math.exp(-dt * OUT_PACE));
+    machine.position.y = puller === "machine" ? pulled * WAYS_OUT.machine[1] : 0;
+    machine.visible = gone !== "machine";
+    front.group.position.y = puller === "pages" ? pulled * WAYS_OUT.pages[1] : 0;
+    front.group.visible = gone !== "pages";
+    if (puller === "machine") glow.intensity *= 1 - pulled;
+    floats.forEach(({ id, group, x, y, z, order, phase }) => {
       const arrive = overshoot((q - 0.74 - order * 0.018) / 0.16);
-      group.visible = q > 0.74 + order * 0.018;
+      group.visible = q > 0.74 + order * 0.018 && id !== gone;
       group.scale.setScalar(Math.max(0.01, arrive));
-      const bob = id === "settled" ? 0 : Math.sin(clock * 1.1 + phase) * 0.045 * settledIn;
-      group.position.y = y * arrive + bob + lifts[id] * (id === "settled" ? 0.12 : 0.28);
+      const bob = id === "answers" ? 0 : Math.sin(clock * 1.1 + phase) * 0.045 * settledIn;
+      const out = id === puller ? pulled : 0;
+      // It stands in front of the machine, so it makes room once it is not wanted.
+      const aside = id === "ui" ? (looks.ui.value.y / FADED) * ASIDE : 0;
+      group.position.z = z + aside;
+      group.position.x = x + aside + out * (WAYS_OUT[id]?.[0] ?? 0);
+      group.position.y = y * arrive + bob + lifts[id] * (id === "answers" ? 0.12 : 0.28) + out * (WAYS_OUT[id]?.[1] ?? 0);
     });
-    bars.forEach(([bar, height], i) => {
-      bar.scale.y = Math.max(0.04, height * (0.86 + 0.14 * Math.sin(clock * 1.6 + i * 1.1)) + lifts.ui * 0.06);
-    });
-    tokens.forEach((token, i) => {
-      const t = still ? (i + 0.5) / 5 : (clock * 0.22 + i / 5) % 1;
-      const angle = i * 2.4 + clock * 0.5;
-      token.position.set(Math.cos(angle) * 0.42, 0.62 + t * 1.15, Math.sin(angle) * 0.42);
-      token.rotation.y = angle;
-      token.scale.setScalar(Math.sin(t * PI) * (1 + lifts.ai * 0.5) + 0.001);
-    });
+    space.group.rotation.y = spinAt(clock) * settledIn;
+    showQuestions(clock, still);
+    writing.place(clock, still);
+    crew.place(clock, lifts.agents, still);
     leds.forEach(([led, i]) => {
       led.visible = still || Math.sin(clock * 4 + i * 2.1) > -0.55;
     });
@@ -760,8 +594,8 @@ export function createCubeScene(canvas, { still = false, light = false, onLayout
         distance -= length;
       }
     });
-    beltTexture.offset.y = -(travelled / SLOT) % 1;
-    layCards(q, travelled, flagged.group.position.y);
+    belt.move(travelled);
+    layPages(q, travelled);
 
     // Pull back before the lid swings up, and dip so it clears the header.
     const zoom = ease(0, 0.42, q);
@@ -774,6 +608,7 @@ export function createCubeScene(canvas, { still = false, light = false, onLayout
     const need = 18 - lidTop;
     const unit = frameScene(zoom, (need + Math.sqrt(need * need + 400)) / 2);
 
+    if (!isReady) return;
     onLayout?.({
       shown: smooth(0.9, 1, q),
       unit,
@@ -801,8 +636,7 @@ export function createCubeScene(canvas, { still = false, light = false, onLayout
   };
 
   const fitCanvas = () => {
-    renderer.setPixelRatio(pixelRatioFor(size.w, size.h, light));
-    renderer.setSize(size.w, size.h, false);
+    renderer.setDrawingBufferSize(size.w, size.h, pixelRatioFor(size.w, size.h, light));
   };
   /** Sharpness is shared, so the other scene may have changed it too. */
   const refit = () => {
@@ -832,19 +666,30 @@ export function createCubeScene(canvas, { still = false, light = false, onLayout
     caster.setFromCamera(pointer, camera);
   };
 
-  const applyGlow = () => {
+  const applyTheme = () => {
     glow.color.copy(kit.palette.accent);
+    writing.paint();
+    kit.wear(ui.group, looks.ui);
   };
-  applyGlow();
+  applyTheme();
 
   return {
     /** Resolves once the scene can be drawn without a pause. */
-    warmUp: () => warmUp(renderer, scene, camera, []),
+    async warmUp() {
+      // Open, as most of it is inside. Also gives all that has colours of its own those colours.
+      openness = 1;
+      update(0);
+      await warmUp(renderer, scene, camera, kit.textures);
+      await drawInPieces(renderer, scene, camera);
+      openness = wanted;
+      isReady = true;
+    },
     resize(w, h) {
       size.w = w;
       size.h = h;
       fitCanvas();
-      kit.setLineScale(Math.min(1.1, Math.max(0.6, w / 850)), w, h);
+      lineScale = Math.min(1.1, Math.max(0.6, w / 850));
+      kit.setLineScale(lineScale, w, h);
       redrawIfIdle();
     },
     setRunning: loop.setRunning,
@@ -854,6 +699,12 @@ export function createCubeScene(canvas, { still = false, light = false, onLayout
     },
     setActive(id) {
       active = id;
+      stir();
+      redrawIfIdle();
+    },
+    /** @param {keyof typeof LOOKS} next what is shown in colour */
+    setView(next) {
+      view = next;
       stir();
       redrawIfIdle();
     },
@@ -872,72 +723,61 @@ export function createCubeScene(canvas, { still = false, light = false, onLayout
       isPeeking = false;
       return caster.intersectObjects(targets, false)[0]?.object.userData.id ?? null;
     },
+    /** Lets a part come out of its place, or go back with null. */
+    pull(id) {
+      if (still) return;
+      puller = id ?? puller;
+      isPulled = Boolean(id);
+      stir();
+      redrawIfIdle();
+    },
+    /**
+     * All it takes to draw a part elsewhere just as it is here: its foot on the
+     * canvas, the way it still has to go and how fast, the size of a unit, how
+     * it is turned, the width of lines, and the time its movements go by.
+     */
+    locate(id) {
+      const [x, y] = toScreen(bodies[id], [0, 0, 0]);
+      const left = still || !isPulled ? 0 : 1 - pulled;
+      const end = toScreen(bodies[id], [WAYS_OUT[id][0] * left, WAYS_OUT[id][1] * left, 0]);
+      return {
+        x,
+        y,
+        rest: [end[0] - x, end[1] - y],
+        pace: OUT_PACE,
+        isOut: left < 0.2,
+        unit: size.w / (camera.right - camera.left),
+        tilt: root.rotation.x,
+        turn: root.rotation.y,
+        line: lineScale,
+        clock,
+        travelled,
+        beltPace: BELT_PACE + (lifts.pages + lifts.answers) * 1.1,
+        lift: lifts[id],
+        look: looks[lookOf(id)]?.value.toArray() ?? FULL,
+        words,
+      };
+    },
+    setGone(id) {
+      gone = id;
+      // Now, also when it is running: the part is about to be shown elsewhere.
+      draw(0);
+    },
     clearPeek() {
       isPeeking = false;
     },
     refreshTheme() {
       kit.refresh();
-      applyGlow();
+      applyTheme();
       redrawIfIdle();
     },
     dispose() {
       loop.setRunning(false);
       scene.traverse((object) => object.geometry?.dispose());
-      cards.forEach((mesh) => mesh.dispose());
+      [...pages.meshes, works.attention].forEach((mesh) => mesh.dispose());
       kit.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
     },
   };
-}
-
-function drawLock(c, x, y, r, css) {
-  c.fillStyle = css.text;
-  c.strokeStyle = css.text;
-  c.lineWidth = r * 0.22;
-  c.beginPath();
-  c.arc(x, y - r * 0.25, r * 0.42, PI, 0);
-  c.lineTo(x + r * 0.42, y + r * 0.1);
-  c.moveTo(x - r * 0.42, y - r * 0.25);
-  c.lineTo(x - r * 0.42, y + r * 0.1);
-  c.stroke();
-  c.beginPath();
-  c.rect(x - r * 0.7, y, r * 1.4, r);
-  c.fill();
-  c.fillStyle = css.bg;
-  c.beginPath();
-  c.arc(x, y + r * 0.45, r * 0.17, 0, PI * 2);
-  c.fill();
-}
-
-function drawDashboard(c, w, h, css) {
-  c.fillStyle = css.ink;
-  c.fillRect(0, 0, w, h);
-  c.fillStyle = css.paper;
-  c.fillRect(0, 0, w, 0.15);
-  c.fillStyle = css.dim;
-  for (let i = 0; i < 3; i += 1) {
-    c.beginPath();
-    c.arc(0.1 + i * 0.09, 0.075, 0.025, 0, PI * 2);
-    c.fill();
-  }
-  c.fillRect(w - 0.62, 0.05, 0.5, 0.05);
-  c.fillStyle = css.faint;
-  c.fillRect(0.08, 0.23, 0.4, h - 0.31);
-  for (let i = 0; i < 6; i += 1) {
-    c.fillStyle = i === 1 ? css.accent : css.soft;
-    c.fillRect(0.14, 0.31 + i * 0.15, 0.16 + ((i * 7) % 3) * 0.05, 0.035);
-  }
-  c.fillStyle = css.text;
-  c.fillRect(0.58, 0.24, 0.62, 0.055);
-  c.fillStyle = css.dim;
-  c.fillRect(0.58, 0.34, 0.95, 0.028);
-  c.strokeStyle = css.faint;
-  c.lineWidth = 0.012;
-  for (let i = 0; i < 4; i += 1) {
-    c.beginPath();
-    c.moveTo(0.58, 0.55 + i * 0.2);
-    c.lineTo(w - 0.08, 0.55 + i * 0.2);
-    c.stroke();
-  }
 }

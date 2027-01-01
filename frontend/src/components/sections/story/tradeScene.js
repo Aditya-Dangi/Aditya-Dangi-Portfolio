@@ -1,11 +1,11 @@
-import { clamp, easeInOut, mix, ramp, token, whenFontReady } from "./motion";
-import { freeArea } from "./pieces";
+import { clamp, easeInOut, mix, ramp, token, whenFontReady, writeSized } from "./motion";
+import { endOfWords, freeArea } from "./area";
 import { createRandom } from "./puzzles";
 
 /**
  * Six results from one job, all happening to the same settlement dashboard:
  * it is built in ten releases, moved to a newer Angular, exported, filtered,
- * matched against 2,500 records and taken through three environments. Drawn
+ * matched against 10,000 records and taken through three environments. Drawn
  * flat, with made-up trades.
  */
 
@@ -38,11 +38,13 @@ const PROMOTED = [
 ];
 
 const RELEASES = 10;
+/** What is drawn. Each block stands for four records, as 10,000 would be too small to see. */
 const RECORDS = 2500;
+const PER_BLOCK = 4;
 const SIDE = 50;
 const STATUSES = ["Failed", "Partially settled", "Pending"];
-const REGIONS = ["EMEA", "APAC", "NAM"];
-const ENVIRONMENTS = ["IST", "UAT", "Production"];
+const REGIONS = ["Europe", "Asia", "Americas"];
+const ENVIRONMENTS = ["Test", "UAT", "Production"];
 
 /* ---- made-up trades ---- */
 const COLUMNS = [
@@ -125,7 +127,9 @@ const isIn = ([x, y, w, h], point) =>
  * @param {{ stage: HTMLElement }} options
  */
 export function createTradeScene(canvas, { stage }) {
-  const c = canvas.getContext("2d");
+  const stageContext = canvas.getContext("2d");
+  /** Where everything below draws: the stage, or for a moment a picture of its own. */
+  let c = stageContext;
   let w = 1;
   let h = 1;
   let ratio = 1;
@@ -200,10 +204,11 @@ export function createTradeScene(canvas, { stage }) {
   };
   const write = (text, x, y, size, color, { alpha = 1, weight = 500, align = "left", old } = {}) => {
     if (!alphaOf(alpha)) return;
-    c.font = `${old ? 400 : weight} ${old ? size * 0.92 : size}px ${old ? OLD_FACE : FACE}`;
     c.textAlign = align;
     c.fillStyle = css(color);
-    c.fillText(text, x, y);
+    writeSized(c, text, x, y, old ? size * 0.92 : size, (set) =>
+      old ? `400 ${set}px ${OLD_FACE}` : `${weight} ${set}px ${FACE}`
+    );
   };
   const widthOf = (text, size) => {
     if (!widths.has(text)) {
@@ -233,14 +238,11 @@ export function createTradeScene(canvas, { stage }) {
   /* ---- where everything is ----------------------------------------------- */
   const layout = () => {
     if (w < 2 || h < 2) return;
-    let area = freeArea(w, h, isStacked);
+    let area = freeArea(w, h, isStacked, stage);
     if (isStacked) {
-      // Below the longest of the texts.
-      const words = [...stage.querySelectorAll(".story__step")].map(
-        (step) => step.offsetTop + step.offsetHeight
-      );
-      const top = Math.max(...words) + 18;
-      area = { x: w * 0.05, y: top, w: w * 0.9, h: Math.max(200, h * 0.965 - top) };
+      // Its caption is at the bottom, beside the round button.
+      const top = endOfWords(stage) + 18;
+      area = { ...area, y: top, h: Math.max(200, h * 0.965 - top) };
     }
     const u = clamp(Math.min(area.w / 62, area.h / 42), isStacked ? 10.5 : 11, 17);
     const caption = u * 3.4;
@@ -284,7 +286,7 @@ export function createTradeScene(canvas, { stage }) {
     const rowsTop = tableTop + head[3] + gap * 0.3;
     const rows = [left, rowsTop, wide, frame[1] + frame[3] - pad - rowsTop];
 
-    /* 2,500 records in the place of everything below the bar. */
+    /* The records in the place of everything below the bar. */
     const records = [left, zoneTop, wide, frame[1] + frame[3] - pad - zoneTop];
     const sheetH = Math.min(records[3] * 0.62, u * 19);
     const sheet = [0, 0, sheetH * 0.78, sheetH];
@@ -326,6 +328,7 @@ export function createTradeScene(canvas, { stage }) {
   whenFontReady(`600 16px ${FACE}`, () => {
     if (isGone) return;
     widths.clear();
+    sheets.clear();
     layout();
   });
 
@@ -498,17 +501,21 @@ export function createTradeScene(canvas, { stage }) {
       });
     });
     const shown = shows ?? TRADES.map(() => 1);
-    const room = rows[3] / TRADES.length;
-    const stretch = Math.min(2.1, TRADES.length / Math.max(1, shown.reduce((a, b) => a + b, 0)));
+    // On a short screen the table runs on below what can be seen.
+    const room = Math.max(rows[3] / TRADES.length, u * 1.75);
+    const count = Math.max(1, shown.reduce((a, b) => a + b, 0));
+    const stretch = clamp(rows[3] / (room * count), 1, 2.1);
+    const bottom = rows[1] + rows[3];
     let y = rows[1];
     TRADES.forEach(({ status, cells }, i) => {
       const tall = room * shown[i] * stretch;
       const at = [rows[0], y, rows[2], Math.max(0, tall - (old ? 0 : gap * 0.35))];
       y += tall;
-      if (shown[i] < 0.02) return;
+      const seen = shown[i] ** 2 * clamp((bottom - y) / (tall * 0.5) + 1);
+      if (seen < 0.01) return;
       const outer = strength;
       const paint = () => {
-        strength *= shown[i] ** 2;
+        strength *= seen;
         box(at);
         const middle = at[1] + at[3] / 2;
         columns.forEach((column) => {
@@ -539,8 +546,10 @@ export function createTradeScene(canvas, { stage }) {
     const size = u * 1.35;
     write(text, area.x, captionY, size, colors.ink, { weight: 700 });
     // The corner belongs to auto-scroll and its speed.
-    const left = area.x + area.w * (isStacked ? 0.55 : 0.42);
-    const width = area.w * (isStacked ? 0.19 : 0.5);
+    const end = area.x + area.w * (isStacked ? 0.74 : 0.92);
+    // Never closer to the text than this, which is as wide as it gets.
+    const left = Math.max(area.x + area.w * (isStacked ? 0.55 : 0.42), area.x + c.measureText(text).width + u);
+    const width = Math.max(u * 2, end - left);
     const each = width / parts;
     const space = parts > 1 ? Math.min(u * 0.4, each * 0.35) : 0;
     for (let i = 0; i < parts; i += 1) {
@@ -631,7 +640,7 @@ export function createTradeScene(canvas, { stage }) {
         weight: 600,
       });
     });
-    caption(`${count} columns in the export`, count / COLUMNS.length);
+    caption(`${count} columns picked for the export`, count / COLUMNS.length);
   };
 
   const drawFilter = (p, dt, pointer) => {
@@ -756,13 +765,46 @@ export function createTradeScene(canvas, { stage }) {
       }
       c.restore();
     }
-    const count = Math.max(matched, 0).toLocaleString("en-US");
+    const count = (match ? matched * PER_BLOCK : matched).toLocaleString("en-US");
+    const all = (RECORDS * PER_BLOCK).toLocaleString("en-US");
     const words = match || coming === 1 ? "matched" : "ticked by hand";
-    caption(`${count} of 2,500 ${words}`, matched / RECORDS);
+    caption(`${count} of ${all} ${words}`, matched / RECORDS);
+  };
+
+  /** Around a picture, so that its outline is not cut off. */
+  const EDGE = 2;
+  const sheets = new Map();
+  /**
+   * The finished dashboard as a picture, `zoom` times as large. Words cost the
+   * most when their size changes in every frame, and here there are three
+   * dashboards of them on the move.
+   */
+  const sheetOf = (zoom) => {
+    if (sheets.has(zoom)) return sheets.get(zoom);
+    const { frame, u } = shape;
+    const sheet = document.createElement("canvas");
+    sheet.width = Math.ceil((frame[2] * zoom + EDGE * 2) * ratio);
+    sheet.height = Math.ceil((frame[3] * zoom + EDGE * 2) * ratio);
+    const before = strength;
+    c = sheet.getContext("2d");
+    strength = 1;
+    c.textBaseline = "middle";
+    c.scale(ratio, ratio);
+    c.translate(EDGE, EDGE);
+    c.scale(zoom, zoom);
+    c.translate(-frame[0], -frame[1]);
+    fill(frame, u, colors.ground);
+    dashboard(1, {});
+    c = stageContext;
+    strength = before;
+    sheets.set(zoom, sheet);
+    return sheet;
   };
 
   const drawEnvironments = (p, dt, pointer) => {
     const { places, frame, shrink, u } = shape;
+    // Both are ready before either is seen.
+    const [large, finished] = [sheetOf(1), sheetOf(shrink)];
     const folding = clamp((p - TO_CARD[0]) / (TO_CARD[1] - TO_CARD[0]));
     // The finished screen first comes back over the records, then gets smaller.
     const back = ramp(folding, 0, 0.4);
@@ -771,16 +813,17 @@ export function createTradeScene(canvas, { stage }) {
     const reached = [1, ...moves].map((t) => t > 0.96);
 
     const show = (at, zoom, alpha = 1) => {
-      const before = strength;
-      strength *= alpha;
-      c.save();
-      c.translate(at[0], at[1]);
-      c.scale(zoom, zoom);
-      c.translate(-frame[0], -frame[1]);
-      fill(frame, u, colors.ground);
-      dashboard(1, {});
-      c.restore();
-      strength = before;
+      if (!alphaOf(alpha)) return;
+      // At rest it is not scaled, and sits on whole pixels: that keeps it sharp.
+      const isResting = Math.abs(zoom / shrink - 1) < 0.0005;
+      const sheet = isResting ? finished : large;
+      const by = (isResting ? 1 : zoom) / ratio;
+      const edge = EDGE * (isResting ? 1 : zoom);
+      const [x, y] = [at[0] - edge, at[1] - edge].map((value) =>
+        isResting ? Math.round(value * ratio) / ratio : value
+      );
+      c.imageSmoothingQuality = "high";
+      c.drawImage(sheet, x, y, sheet.width * by, sheet.height * by);
     };
     if (small < 1) {
       places.slice(1).forEach((place) => {
@@ -837,7 +880,7 @@ export function createTradeScene(canvas, { stage }) {
       tag(i, spot);
     });
     const last = reached.lastIndexOf(true);
-    caption(["Tested in IST", "Checked in UAT", "Live in production"][last], (last + 1) / 3, 3);
+    caption(["Tested", "Checked in UAT", "Live in production"][last], (last + 1) / 3, 3);
   };
 
   return {
@@ -849,9 +892,13 @@ export function createTradeScene(canvas, { stage }) {
       canvas.width = Math.round(w * ratio);
       canvas.height = Math.round(h * ratio);
       c.setTransform(ratio, 0, 0, ratio, 0, 0);
+      sheets.clear();
       layout();
     },
-    refreshTheme: readColors,
+    refreshTheme() {
+      readColors();
+      sheets.clear();
+    },
     draw(p, dt, time, pointer) {
       if (!shape) return;
       strength = 1;

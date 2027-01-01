@@ -4,44 +4,53 @@ import { ScrollStory } from "./story/ScrollStory";
 const steps = [
   {
     at: 0,
-    kicker: "FitApp",
-    title: "Start with a muscle",
-    text: "An app for finding exercises, rebuilt from React in Angular.",
-  },
-  {
-    at: 0.18,
-    title: "Pick what to train",
+    title: "Touch a muscle. Train it.",
     text: (
       <>
-        The exercises are sorted by body part, so you only see the ones you need.
-        <span className="story__hover"> Point at a body part to pick it.</span>
+        The body is drawn by the app itself, without a 3D library.
+        <span className="story__hover"> Point at a muscle to see how many exercises it has.</span>
       </>
     ),
   },
   {
-    at: 0.5,
-    title: "Open one",
-    text: "Each exercise shows its target muscle, the equipment and similar ones to try.",
+    at: 0.205,
+    title: "942 exercises",
+    text: (
+      <>
+        The same body performs almost 800 of them, so you see the movement before you try it.
+        <span className="story__hover"> Point at one to watch it.</span>
+      </>
+    ),
   },
   {
-    at: 0.76,
-    title: "Then get to work",
-    text: "Related YouTube videos show how it is done.",
+    at: 0.465,
+    title: "It counts your reps",
+    text: "The form coach follows your joints through the camera and counts a squat once your thighs are level.",
+  },
+  {
+    at: 0.745,
+    title: "Say what you want",
+    text: (
+      <>
+        One line becomes a week of training that you can put on your calendar.
+        <span className="story__hover"> Point at a day to see it.</span>
+      </>
+    ),
   },
 ];
 
-const load = () => import("./story/exerciseScene").then((module) => module.createExerciseScene);
+const load = () => import("./story/bodyScene").then((module) => module.createBodyScene);
 
-/** The fitness project, as a wall of small figures that do the exercises. */
+/** FitApp, told by the body it is built around. */
 export function FitnessStory(project) {
   return (
     <ScrollStory
       {...project}
-      label="How FitApp finds exercises"
+      label="How FitApp trains a body"
       heading="h4"
       steps={steps}
       load={load}
-      isShort
+      isLong
     />
   );
 }

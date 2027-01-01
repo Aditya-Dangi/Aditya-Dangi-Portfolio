@@ -17,6 +17,11 @@ const MOVED_PX = 2;
 /** The space that lib/scroll.js keeps above what it scrolls to. */
 const GAP_PX = 16;
 
+let startCurrent;
+
+/** For a button elsewhere on the page. */
+export const startAutoScroll = () => startCurrent?.();
+
 /**
  * Scrolls down the page at a steady pace, so that every scene is seen in full.
  * It ends where the contact letter is open. Touching the screen, scrolling or
@@ -118,6 +123,7 @@ export function createAutoScroll({ onChange, getControls }) {
     onChange(false);
   };
 
+  startCurrent = start;
   return {
     start,
     stop,

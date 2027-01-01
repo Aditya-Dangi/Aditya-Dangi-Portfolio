@@ -4,74 +4,59 @@ import { ScrollStory } from "./story/ScrollStory";
 const steps = [
   {
     at: 0,
-    kicker: "Credit card fraud detection",
-    title: "Every payment gets checked",
+    title: "Credit cards that catch fraud",
+    text: "A demo bank with its own cards, monthly statements and reviewers. No payment is taken on trust.",
+  },
+  {
+    at: 0.12,
+    title: "Every payment is checked",
+    text: "Food, a cab, music. Then ₹84,000 in Singapore, on the same day.",
+  },
+  {
+    at: 0.333,
+    title: "Gemini explains the risk",
+    text: "It rates the payment in four levels, says why, and suggests what to do.",
+  },
+  {
+    at: 0.483,
+    title: "A person decides",
+    text: "The AI never blocks a card by itself. A reviewer rejects the payment, and that blocks the card.",
+  },
+  {
+    at: 0.598,
+    title: "Try to get one past it",
     text: (
       <>
-        Each one passes through a set of rules.
-        <span className="story__hover"> Point at a card to see its payment.</span>
+        The server runs these three rules in this order, and the first one that catches it decides.
+        <span className="story__hover"> Point at the amount, a country or a number to change it.</span>
       </>
     ),
   },
   {
-    at: 0.22,
-    title: "One looks wrong",
-    text: "The rules look at the amount, the place and how fast payments arrive.",
-  },
-  {
-    at: 0.5,
-    title: "Gemini rates the risk",
-    text: "Four levels, with a reason and a suggestion for the reviewer.",
-  },
-  {
-    at: 0.76,
-    title: "Rejected, so the card is blocked",
-    text: "When a reviewer rejects the payment, its card locks by itself. The others carry on.",
+    at: 0.752,
+    title: "Ask about your money",
+    text: (
+      <>
+        The assistant answers from your own account. It can read, but it can never pay, block or change anything.
+        <span className="story__hover"> Point at a question to ask it.</span>
+      </>
+    ),
   },
 ];
 
-const reasons = [
-  ["₹84,000", "far above the usual"],
-  ["Two countries", "within an hour"],
-  ["Six payments", "in three minutes"],
-];
+const load = () => import("./story/bankScene").then((module) => module.createBankScene);
 
-const load = () => import("./story/cardsScene").then((module) => module.createCardsScene);
-
-/** The fraud detection project, shown as cards going through a scanner. */
+/** AI Bank, told by one card and the payment that gets it blocked. */
 export function FraudStory(project) {
   return (
     <ScrollStory
       {...project}
-      label="How the fraud detection project works"
+      label="How AI Bank catches a fraud"
       heading="h4"
       steps={steps}
       load={load}
-    >
-      <div aria-hidden="true">
-        <svg className="story__lines">
-          {reasons.map(([title]) => (
-            <line key={title} />
-          ))}
-        </svg>
-        {reasons.map(([title, text]) => (
-          <p key={title} className="story__label" data-reason>
-            <b>{title}</b>
-            {text}
-          </p>
-        ))}
-        <div className="story__scale" data-scale>
-          {["Low", "Medium", "High", "Critical"].map((level) => (
-            <span key={level}>{level}</span>
-          ))}
-        </div>
-        <p className="story__label" data-tip>
-          <b />
-          <span />
-          <i />
-        </p>
-      </div>
-    </ScrollStory>
+      isLong
+    />
   );
 }
 

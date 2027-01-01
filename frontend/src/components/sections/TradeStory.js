@@ -44,6 +44,8 @@ export function TradeStory({ company, impact }) {
     <ScrollStory
       label={`Results at ${company}`}
       heading="h4"
+      section="Experience"
+      name={company}
       steps={toSteps(impact)}
       load={load}
       isLong

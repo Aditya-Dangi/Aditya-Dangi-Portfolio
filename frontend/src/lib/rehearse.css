@@ -1,0 +1,170 @@
+/* One of every kind of paint, for rehearse.js. There, but too faint to see. */
+.rehearse {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  z-index: -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  width: 300px;
+  height: 300px;
+  overflow: hidden;
+  opacity: 0.002;
+  pointer-events: none;
+  contain: strict;
+  will-change: transform;
+}
+
+.rehearse i {
+  display: block;
+  width: 40px;
+  height: 40px;
+}
+
+.rehearse .is-round {
+  border-radius: 12px;
+}
+
+.rehearse__radial {
+  background: radial-gradient(
+    60% 60% at 60% 50%,
+    color-mix(in srgb, var(--accent) 15%, transparent),
+    transparent
+  );
+}
+
+.rehearse__linear {
+  background: linear-gradient(
+    120deg,
+    color-mix(in srgb, var(--accent) 22%, var(--bg-canvas)),
+    color-mix(in srgb, var(--text-primary) 5%, var(--bg-canvas)) 75%
+  );
+}
+
+.rehearse__plain {
+  background: linear-gradient(#efece3, #e4e0d5);
+}
+
+.rehearse__spot {
+  background: radial-gradient(circle at 32% 24%, #30343a, #101214 72%);
+}
+
+.rehearse__clip {
+  overflow: hidden;
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+}
+
+.rehearse__clip.is-filled {
+  background: linear-gradient(
+    120deg,
+    color-mix(in srgb, var(--accent) 22%, var(--bg-canvas)),
+    var(--bg-canvas) 75%
+  );
+}
+
+.rehearse__shadow {
+  border-radius: 12px;
+  background: var(--accent);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.3);
+}
+
+.rehearse__dashed {
+  border: 1px dashed var(--border-strong);
+}
+
+/* As wide as the real one: short lines are painted another way. */
+.rehearse .is-pill {
+  width: 200px;
+  height: 28px;
+  border-radius: 999px;
+}
+
+.rehearse img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.rehearse b {
+  font-size: 120px;
+  line-height: 1;
+}
+
+/* Words that fade inside of something round. */
+.rehearse__words {
+  position: relative;
+}
+
+.rehearse .rehearse__words u {
+  display: block;
+  width: 24px;
+  opacity: 0.5;
+  transform: none;
+}
+
+.rehearse__words s {
+  position: absolute;
+  inset: 0;
+  opacity: 0.5;
+}
+
+.rehearse u {
+  transform: rotate(4deg) scale(1.7);
+}
+
+/* Under everything, in the colour of the page. */
+.rehearse-layers {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  z-index: -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 200px;
+  pointer-events: none;
+  perspective: 600px;
+}
+
+.rehearse-layers i {
+  display: block;
+  width: 24px;
+  height: 24px;
+  background: var(--bg-canvas);
+}
+
+.rehearse-layers i i {
+  margin-bottom: -12px;
+  will-change: transform;
+}
+
+.rehearse-layers .is-layer {
+  will-change: transform, opacity;
+}
+
+.rehearse-layers .is-painted {
+  background: linear-gradient(var(--bg-canvas), var(--bg-canvas));
+}
+
+.rehearse-layers .is-faded {
+  opacity: 0.5;
+}
+
+.rehearse-layers .is-turned {
+  transform: rotate(4deg) scale(1.1);
+}
+
+.rehearse-layers .is-tilted {
+  transform: rotateX(20deg) rotateY(14deg);
+}
+
+.rehearse-layers .is-cut {
+  overflow: hidden;
+  border-radius: 8px;
+}
+
+.rehearse-layers .is-shaped {
+  clip-path: inset(1px round 7px);
+}

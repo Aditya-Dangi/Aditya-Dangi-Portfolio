@@ -1,0 +1,115 @@
+/* Angular: how often each component was drawn, and what the signals hold. */
+.drawn__title {
+  margin: var(--space-5) 0 var(--space-2);
+  color: var(--text-tertiary);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-regular, 400);
+  letter-spacing: 0;
+}
+
+.drawn {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--border-subtle);
+  list-style: none;
+}
+
+.drawn li {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding: var(--space-2) var(--space-2);
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+}
+
+.drawn .is-on {
+  background: color-mix(in srgb, var(--surface-2) 70%, transparent);
+}
+
+.drawn :is(b, span, em) {
+  position: relative;
+}
+
+.drawn span {
+  grid-column: 1;
+  color: var(--text-tertiary);
+  font-size: var(--text-xs);
+  overflow-wrap: anywhere;
+}
+
+.drawn em {
+  grid-area: 1 / 2 / 3 / 3;
+  align-self: center;
+  font-size: var(--text-lg);
+  font-style: normal;
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+/* What has just changed lights up, and fades. */
+.drawn i,
+.signals i {
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  opacity: 0;
+  animation: just-changed 1100ms var(--ease-out);
+}
+
+@keyframes just-changed {
+  from {
+    opacity: 0.45;
+  }
+}
+
+.signals {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 var(--space-4);
+  margin: var(--space-3) 0 0;
+  font-family: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
+  font-size: var(--text-xs);
+}
+
+.signals div {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 0.2rem var(--space-2);
+}
+
+.signals :is(dt, dd) {
+  position: relative;
+  margin: 0;
+}
+
+.signals dt {
+  color: var(--text-secondary);
+}
+
+.signals dd {
+  font-weight: var(--weight-semibold);
+}
+
+@media (max-width: 899px), (max-aspect-ratio: 1/1) {
+  .drawn__title {
+    margin-top: var(--space-3);
+  }
+
+  .drawn li {
+    padding: 0.3rem var(--space-2);
+  }
+}
+
+@media (max-height: 760px) and (min-width: 900px) and (min-aspect-ratio: 1/1) {
+  .drawn__title {
+    margin: var(--space-3) 0 var(--space-1);
+  }
+
+  .drawn li {
+    padding: 0.2rem var(--space-2);
+  }
+}

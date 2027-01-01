@@ -1,6 +1,6 @@
 /* =========================================================================
-   The 13 ways to play Wordle, as cards behind the canvas. wordleScene.js
-   puts them in place and lays the tiles on top.
+   The 14 ways to play Wordle, as cards behind the canvas. wordleWall.js puts
+   them in place, and wordleScene.js lays the tiles of their pictures on top.
    ========================================================================= */
 .modes {
   position: absolute;
@@ -14,108 +14,200 @@
 
 .modes__card {
   position: absolute;
+  top: 0;
+  left: 0;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  padding: clamp(0.4rem, 0.8vw, 1rem);
+  overflow: hidden;
+  padding: var(--pad, 1rem);
+  padding-left: var(--beside, 1rem);
+  border: 1px solid color-mix(in srgb, var(--text-primary) 9%, var(--bg-canvas));
   border-radius: var(--radius-xl);
   background: color-mix(in srgb, var(--text-primary) 4.5%, var(--bg-canvas));
   line-height: 1.3;
   opacity: 0;
-  transition: background-color 240ms ease;
+  contain: strict;
+  will-change: transform, opacity;
 }
 
-.modes__card.is-on {
-  background: color-mix(in srgb, var(--text-primary) 10%, var(--bg-canvas));
+/* The one against the AI stands out, as it does in the game. */
+.modes__card:nth-child(2) {
+  background: linear-gradient(
+    120deg,
+    color-mix(in srgb, var(--accent) 22%, var(--bg-canvas)),
+    color-mix(in srgb, var(--text-primary) 4.5%, var(--bg-canvas)) 75%
+  );
+  background-origin: border-box;
+}
+
+/* Light under the pointer. It is not faded by a transition: that would put it on
+   a layer of its own, which is slow to cut to the corners of a moving card. */
+.modes__card::before {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    14rem circle at var(--x, 50%) var(--y, 50%),
+    color-mix(in srgb, var(--accent) 24%, transparent),
+    transparent
+  );
+  content: "";
+  opacity: var(--glow, 0);
+}
+
+.modes__card.is-across {
+  justify-content: center;
+}
+
+.modes__card :is(b, span) {
+  position: relative;
 }
 
 .modes__card b {
-  font-size: clamp(0.7rem, 0.45rem + 0.6vw, 1.0625rem);
+  font-size: clamp(0.7rem, 0.45rem + 0.6vw, 1.125rem);
   font-weight: var(--weight-semibold);
   letter-spacing: -0.01em;
   white-space: nowrap;
 }
 
 /* Where there is no room for the rule, it shows in the label. */
-.modes__card > span {
+.modes__card span {
   display: none;
-  min-height: 2lh;
   margin-top: 0.15rem;
   color: var(--text-secondary);
   font-size: var(--text-sm);
 }
 
-.modes.has-rules .modes__card > span {
+.modes__card.has-rule span {
   display: block;
 }
 
-/* The same square as the tiles of the picture. */
-.modes__card svg {
+.modes__card.has-rule:not(.is-across) span {
+  min-height: 2lh;
+}
+
+/* --- the review of the game --- */
+.review {
   position: absolute;
-  top: calc(var(--middle) - var(--picture) / 2);
-  left: calc(50% - var(--picture) / 2);
-  width: var(--picture);
-  height: var(--picture);
-  overflow: visible;
+  top: 0;
+  left: 0;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-md, 1rem);
+  opacity: 0;
+  pointer-events: none;
 }
 
-.modes__card :is(circle, path, rect) {
-  fill: none;
-  stroke-linecap: round;
+.review p {
+  margin: 0;
 }
 
-.modes__line {
-  stroke: var(--border-strong);
-  stroke-width: 1.4;
+.review__count {
+  white-space: nowrap;
 }
 
-.modes__card .modes__fill {
-  fill: var(--accent);
-}
-
-.modes__ink {
-  stroke: var(--text-primary);
-  stroke-width: 2.4;
-}
-
-.modes__card circle {
-  stroke-width: 3.4;
-}
-
-.modes__track {
-  stroke: color-mix(in srgb, var(--text-primary) 14%, var(--bg-canvas));
-}
-
-.modes__card rect.modes__track {
-  fill: color-mix(in srgb, var(--text-primary) 14%, var(--bg-canvas));
-  stroke: none;
-}
-
-.modes__time {
-  stroke: var(--accent);
-  stroke-dasharray: 100;
-  stroke-dashoffset: calc(var(--play, 0) * 80);
-}
-
-.modes__name {
-  stroke: color-mix(in srgb, var(--text-primary) 30%, var(--bg-canvas));
-  stroke-width: 4;
-}
-
-.modes__card text {
-  font-stretch: 108%;
-  font-weight: var(--weight-bold);
-  text-anchor: middle;
-}
-
-.modes__today {
-  fill: var(--text-on-accent);
-  font-size: 8px;
-}
-
-.modes__clock {
-  fill: var(--text-primary);
-  font-size: 25px;
+.review__count b {
+  margin-right: 0.35em;
+  color: var(--text-primary);
+  font-size: clamp(2rem, 1rem + 2.6vw, 4rem);
+  font-stretch: 112%;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.04em;
+  font-weight: var(--weight-bold);
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.review__scores {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  gap: 1.25rem;
+  opacity: var(--scored, 0);
+}
+
+.review__scores p {
+  width: clamp(4rem, 9vw, 9rem);
+}
+
+.review__scores b {
+  color: var(--text-primary);
+  font-size: 1.5em;
+  font-variant-numeric: tabular-nums;
+}
+
+.review__scores p::after {
+  display: block;
+  height: 0.25rem;
+  margin-top: 0.35rem;
+  border-radius: 1rem;
+  background: linear-gradient(var(--accent), var(--accent)) no-repeat
+    color-mix(in srgb, var(--text-primary) 16%, var(--bg-canvas));
+  background-size: calc(var(--score, 0) * 100%) 100%;
+  content: "";
+}
+
+.review__turns {
+  position: absolute;
+  /* Clear of the round buttons in the corner. */
+  right: 4rem;
+  bottom: 0;
+  left: calc(var(--row) * 4.3 + 1.5rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.review__turns li {
+  display: grid;
+  grid-template-columns: 1.1fr 0.8fr 1fr;
+  align-items: center;
+  height: var(--row);
+  border-bottom: 1px solid color-mix(in srgb, var(--text-primary) 12%, var(--bg-canvas));
+  font-variant-numeric: tabular-nums;
+  opacity: 0;
+}
+
+.review__turns li:last-child {
+  border-bottom: 0;
+}
+
+.review__turns b {
+  color: var(--text-primary);
+  font-weight: var(--weight-semibold);
+}
+
+.review__turns li.is-on span {
+  color: var(--accent);
+}
+
+.review__turns span:last-child {
+  text-align: right;
+}
+
+@media (max-aspect-ratio: 6/5) {
+  .review {
+    font-size: var(--text-sm);
+  }
+
+  .review__scores {
+    gap: 0.75rem;
+  }
+
+  .review__scores p {
+    width: 3.75rem;
+  }
+
+  .review__turns {
+    right: 0;
+    left: calc(var(--row) * 4.3 + 0.75rem);
+  }
+
+  .review__turns li {
+    grid-template-columns: 1fr auto;
+  }
+
+  .review__turns span:last-child {
+    display: none;
+  }
 }

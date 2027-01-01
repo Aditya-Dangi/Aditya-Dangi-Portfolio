@@ -25,7 +25,7 @@ export const THEME_ACCENT_COLORS = {
   beige: "#7f5120",
   brown: "#d99a4e",
   nordic: "#5eb3d6",
-  contrast: "#2f6bff",
+  contrast: "#2d69fd",
 };
 
 /**
@@ -85,15 +85,21 @@ const META_THEME_COLOR = {
 /** How long a new theme takes to wipe across the screen. */
 export const WIPE_MS = 650;
 
+/** The theme on the page right now. */
+export const shownTheme = () => document.documentElement.getAttribute("data-theme");
+
 /**
  * Calls `repaint` when the theme changes: at once while `stage` is on screen,
  * otherwise after the wipe, so nobody waits for something they cannot see.
  * @param {Element} stage
  * @param {() => void} repaint
+ * @param {string} [paintedIn] the theme it has the colours of. Making a scene takes
+ *   a while, and the theme can have changed by the time it is ready.
  * @returns {() => void} stop watching
  */
-export function watchTheme(stage, repaint) {
+export function watchTheme(stage, repaint, paintedIn = shownTheme()) {
   let timer = 0;
+  if (paintedIn !== shownTheme()) repaint();
   const observer = new MutationObserver(() => {
     clearTimeout(timer);
     const { top, bottom } = stage.getBoundingClientRect();

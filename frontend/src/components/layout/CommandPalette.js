@@ -126,7 +126,10 @@ export function CommandPalette({ open, onClose }) {
         icon: <FiDownload />,
         keywords: "resume cv download pdf save",
         perform: () => {
-          window.location.href = profile.resumeDownload;
+          const link = document.createElement("a");
+          link.href = profile.resume;
+          link.download = profile.resumeDownloadName;
+          link.click();
         },
       },
       {
@@ -289,6 +292,14 @@ export function CommandPalette({ open, onClose }) {
     return undefined;
   }, [open]);
 
+  // Also before the search field has the focus.
+  useEffect(() => {
+    if (!open) return undefined;
+    const onEscape = (event) => event.key === "Escape" && onClose();
+    document.addEventListener("keydown", onEscape);
+    return () => document.removeEventListener("keydown", onEscape);
+  }, [open, onClose]);
+
   // Keep the highlighted row in view during keyboard navigation.
   useEffect(() => {
     const node = listRef.current?.querySelector('[data-active="true"]');
@@ -321,10 +332,6 @@ export function CommandPalette({ open, onClose }) {
         if (command) run(command.perform);
         break;
       }
-      case "Escape":
-        event.preventDefault();
-        onClose();
-        break;
       default:
         break;
     }

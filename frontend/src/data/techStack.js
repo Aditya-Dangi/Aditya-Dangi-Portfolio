@@ -71,7 +71,7 @@ export const TECHNOLOGIES = {
     focus: "Core Backend Language",
     experience: ["1+ years building production services in enterprise environments"],
     expertise: ["OOP Design", "Collections & Streams", "Exception Handling", "Multithreading Basics"],
-    usedIn: ["Docamend", "CoPad — Newgen Software", "AI-Powered Credit Card Fraud Detection System"],
+    usedIn: ["Docamend", "Newgen Software", "AI Bank"],
     related: ["Spring Boot", "Hibernate", "SQL"],
   },
   "Spring Boot": {
@@ -81,7 +81,7 @@ export const TECHNOLOGIES = {
     focus: "Enterprise Backend Development",
     experience: ["Built a layered fraud-operations platform using clean architecture principles"],
     expertise: ["Spring MVC", "Spring Security", "Spring Data JPA", "REST Controllers", "Validation", "Maven"],
-    usedIn: ["Docamend", "AI-Powered Credit Card Fraud Detection System"],
+    usedIn: ["Docamend", "AI Bank"],
     related: ["Java", "Spring Security", "Hibernate", "Docker"],
   },
   Angular: {
@@ -91,7 +91,7 @@ export const TECHNOLOGIES = {
     focus: "Frontend Development",
     experience: ["Migrated a production platform from Angular 8 to Angular 15"],
     expertise: ["Component Architecture", "Reactive Forms", "Routing & Guards", "Responsive Layouts"],
-    usedIn: ["Docamend", "CoPad — Newgen Software", "Fitness Exercises Application"],
+    usedIn: ["Docamend", "Newgen Software", "FitApp"],
     related: ["TypeScript", "RxJS", "HTML", "CSS"],
   },
   SQL: {
@@ -101,7 +101,7 @@ export const TECHNOLOGIES = {
     focus: "Relational Data & Persistence",
     experience: ["Designs and queries relational schemas across production and personal projects"],
     expertise: ["Query Design", "Joins & Indexing", "Normalization"],
-    usedIn: ["Docamend", "AI-Powered Credit Card Fraud Detection System"],
+    usedIn: ["Docamend", "AI Bank"],
     related: ["PostgreSQL", "MySQL", "Hibernate"],
   },
   "Spring Security": {
@@ -111,7 +111,7 @@ export const TECHNOLOGIES = {
     focus: "Application Security",
     experience: ["Implemented JWT authentication and RBAC to protect fraud-review and card-blocking actions"],
     expertise: ["JWT Authentication", "Role-Based Access Control", "Auth Filters"],
-    usedIn: ["Docamend", "AI-Powered Credit Card Fraud Detection System"],
+    usedIn: ["Docamend", "AI Bank"],
     related: ["Spring Boot", "JWT", "Java"],
   },
   Hibernate: {
@@ -121,7 +121,7 @@ export const TECHNOLOGIES = {
     focus: "ORM & Persistence",
     experience: ["Maps domain entities to relational storage in Spring Boot services"],
     expertise: ["Entity Mapping", "Lazy Loading", "JPA Repositories"],
-    usedIn: ["Docamend", "AI-Powered Credit Card Fraud Detection System"],
+    usedIn: ["Docamend", "AI Bank"],
     related: ["JPA", "Spring Boot", "SQL"],
   },
   JPA: {
@@ -131,7 +131,7 @@ export const TECHNOLOGIES = {
     focus: "Data Access Layer",
     experience: ["Layers repository access beneath fraud scoring and admin workflows"],
     expertise: ["Spring Data JPA", "Query Methods", "Transactions"],
-    usedIn: ["Docamend", "AI-Powered Credit Card Fraud Detection System"],
+    usedIn: ["Docamend", "AI Bank"],
     related: ["Hibernate", "Spring Boot", "SQL"],
   },
   "REST APIs": {
@@ -141,7 +141,7 @@ export const TECHNOLOGIES = {
     focus: "Service Integration",
     experience: ["Documents and ships REST endpoints with Swagger/OpenAPI"],
     expertise: ["API Design", "Status Codes & Errors", "JSON Contracts"],
-    usedIn: ["Docamend", "AI-Powered Credit Card Fraud Detection System", "Fitness Exercises Application"],
+    usedIn: ["Docamend", "AI Bank", "FitApp"],
     related: ["Swagger/OpenAPI", "Spring Boot", "Angular"],
   },
   JWT: {
@@ -151,7 +151,7 @@ export const TECHNOLOGIES = {
     focus: "Authentication",
     experience: ["Implemented JWT-based authentication for fraud-review and admin actions"],
     expertise: ["Token Issuance", "Auth Guards", "Spring Security Integration"],
-    usedIn: ["Docamend", "AI-Powered Credit Card Fraud Detection System"],
+    usedIn: ["Docamend", "AI Bank"],
     related: ["Spring Security", "Spring Boot"],
   },
   "Swagger/OpenAPI": {
@@ -161,7 +161,7 @@ export const TECHNOLOGIES = {
     focus: "API Documentation",
     experience: ["Documents REST contracts for team and client consumption"],
     expertise: ["OpenAPI Specs", "Interactive Docs"],
-    usedIn: ["AI-Powered Credit Card Fraud Detection System"],
+    usedIn: ["AI Bank"],
     related: ["REST APIs", "Spring Boot"],
   },
   TypeScript: {
@@ -171,7 +171,7 @@ export const TECHNOLOGIES = {
     focus: "Typed Application Logic",
     experience: ["Resolved TypeScript issues while modernizing Angular modules across major versions"],
     expertise: ["Interfaces & Types", "Generics Basics", "Angular Integration"],
-    usedIn: ["Docamend", "CoPad — Newgen Software", "Fitness Exercises Application"],
+    usedIn: ["Docamend", "Newgen Software", "FitApp"],
     related: ["Angular", "RxJS", "HTML"],
   },
   RxJS: {
@@ -181,7 +181,7 @@ export const TECHNOLOGIES = {
     focus: "Reactive Programming",
     experience: ["Built async data flows and loading/error states for third-party API integration"],
     expertise: ["Observables", "Operators", "Async Pipe"],
-    usedIn: ["Docamend", "Fitness Exercises Application"],
+    usedIn: ["Docamend", "FitApp"],
     related: ["Angular", "TypeScript"],
   },
   HTML: {
@@ -191,7 +191,7 @@ export const TECHNOLOGIES = {
     focus: "Markup & Structure",
     experience: ["Structures every deployed frontend project, from games to marketing UIs"],
     expertise: ["Semantic Markup", "Accessibility Basics", "Forms"],
-    usedIn: ["Wordle Clone", "Interactive Games", "Fyle Project"],
+    usedIn: ["Wordle", "Games 4 Fun", "Site Drafts"],
     related: ["CSS", "Angular"],
   },
   CSS: {
@@ -201,7 +201,7 @@ export const TECHNOLOGIES = {
     focus: "Styling & Layout",
     experience: ["Builds responsive layouts across deployed browser projects"],
     expertise: ["Flexbox & Grid", "Responsive Design", "Animations"],
-    usedIn: ["Wordle Clone", "Interactive Games", "Fyle Project"],
+    usedIn: ["Wordle", "Games 4 Fun", "Site Drafts"],
     related: ["HTML", "Angular"],
   },
   Git: {
@@ -211,7 +211,7 @@ export const TECHNOLOGIES = {
     focus: "Version Control",
     experience: ["Uses branching workflows across every production and personal project"],
     expertise: ["Branching Strategies", "Merge Conflicts", "Rebasing"],
-    usedIn: ["Docamend", "CoPad — Newgen Software", "Every personal project"],
+    usedIn: ["Docamend", "Newgen Software", "Every personal project"],
     related: ["GitHub"],
   },
   GitHub: {
@@ -221,7 +221,7 @@ export const TECHNOLOGIES = {
     focus: "Collaboration & Hosting",
     experience: ["Hosts and ships every personal project publicly"],
     expertise: ["Pull Requests", "GitHub Pages Deployment", "Issue Tracking"],
-    usedIn: ["Docamend", "Interactive Games", "Wordle Clone", "Fyle Project"],
+    usedIn: ["Docamend", "Games 4 Fun", "Wordle", "Site Drafts"],
     related: ["Git"],
   },
   Docker: {
@@ -231,7 +231,7 @@ export const TECHNOLOGIES = {
     focus: "Containerization",
     experience: ["Containerized a full-stack platform for consistent local and environment setup"],
     expertise: ["Dockerfiles", "Multi-service Setup"],
-    usedIn: ["Docamend", "AI-Powered Credit Card Fraud Detection System"],
+    usedIn: ["Docamend", "AI Bank"],
     related: ["Spring Boot", "Maven"],
   },
   Maven: {
@@ -241,7 +241,7 @@ export const TECHNOLOGIES = {
     focus: "Build & Dependency Management",
     experience: ["Manages builds and dependencies for Java and Spring Boot services"],
     expertise: ["Dependency Management", "Build Lifecycle"],
-    usedIn: ["Docamend", "AI-Powered Credit Card Fraud Detection System"],
+    usedIn: ["Docamend", "AI Bank"],
     related: ["Java", "Spring Boot"],
   },
   Postman: {
@@ -251,7 +251,7 @@ export const TECHNOLOGIES = {
     focus: "API Testing",
     experience: ["Validates REST endpoints and auth flows before frontend integration"],
     expertise: ["Request Collections", "Environment Variables", "Auth Testing"],
-    usedIn: ["AI-Powered Credit Card Fraud Detection System", "CoPad — Newgen Software"],
+    usedIn: ["AI Bank", "Newgen Software"],
     related: ["REST APIs"],
   },
   PostgreSQL: {
@@ -261,7 +261,7 @@ export const TECHNOLOGIES = {
     focus: "Relational Database",
     experience: ["Primary datastore for the fraud-operations platform"],
     expertise: ["Schema Design", "Queries & Indexing"],
-    usedIn: ["Docamend", "AI-Powered Credit Card Fraud Detection System"],
+    usedIn: ["Docamend", "AI Bank"],
     related: ["SQL", "Docker"],
   },
   MySQL: {
@@ -281,7 +281,7 @@ export const TECHNOLOGIES = {
     focus: "Software Design Fundamentals",
     experience: ["Foundational to every Java and Angular codebase written"],
     expertise: ["Encapsulation", "Inheritance", "Polymorphism", "SOLID Basics"],
-    usedIn: ["CoPad — Newgen Software", "AI-Powered Credit Card Fraud Detection System"],
+    usedIn: ["Newgen Software", "AI Bank"],
     related: ["Java", "Angular"],
   },
   "Data Structures": {
@@ -311,7 +311,7 @@ export const TECHNOLOGIES = {
     focus: "Production Troubleshooting",
     experience: ["Supports UAT, production troubleshooting and validation testing at Newgen"],
     expertise: ["Root-Cause Analysis", "Log Analysis", "Cross-Environment Testing"],
-    usedIn: ["CoPad — Newgen Software"],
+    usedIn: ["Newgen Software"],
     related: ["Java", "Angular"],
   },
   Agile: {
@@ -321,7 +321,7 @@ export const TECHNOLOGIES = {
     focus: "Delivery Process",
     experience: ["Collaborates with client stakeholders and QA through Agile delivery cycles"],
     expertise: ["Sprint Planning", "Stakeholder Collaboration", "UAT Cycles"],
-    usedIn: ["CoPad — Newgen Software"],
+    usedIn: ["Newgen Software"],
     related: ["SDLC"],
   },
   SDLC: {
@@ -331,7 +331,7 @@ export const TECHNOLOGIES = {
     focus: "Engineering Process",
     experience: ["Owns features across the full lifecycle from design to deployment"],
     expertise: ["Requirements to Deployment", "Testing Environments", "Release Management"],
-    usedIn: ["CoPad — Newgen Software"],
+    usedIn: ["Newgen Software"],
     related: ["Agile", "Debugging"],
   },
   "LLM APIs": {
@@ -341,7 +341,7 @@ export const TECHNOLOGIES = {
     focus: "AI Features in Real Products",
     experience: ["Integrated Google Gemini into a Spring Boot backend to explain flagged transactions and recommend an action"],
     expertise: ["Gemini, Claude and OpenAI APIs", "Backend Integration", "Structured Responses"],
-    usedIn: ["Docamend", "AI-Powered Credit Card Fraud Detection System"],
+    usedIn: ["Docamend", "AI Bank"],
     related: ["Prompt Engineering", "RAG", "Spring Boot", "REST APIs"],
   },
   "Prompt Engineering": {
@@ -351,7 +351,7 @@ export const TECHNOLOGIES = {
     focus: "Reliable Model Output",
     experience: ["Writes prompts that return a fixed format, such as four risk tiers with a reason for each"],
     expertise: ["Structured Output", "Clear Constraints", "Prompt Iteration"],
-    usedIn: ["Docamend", "AI-Powered Credit Card Fraud Detection System"],
+    usedIn: ["Docamend", "AI Bank"],
     related: ["LLM APIs", "AI Agents", "ChatGPT"],
   },
   RAG: {
@@ -389,9 +389,9 @@ export const TECHNOLOGIES = {
     levelLabel: "10/10",
     category: "AI",
     focus: "In-Editor Code Completion",
-    experience: ["Used while building CoPad at Newgen, reviewing each suggestion before keeping it"],
+    experience: ["Used at Newgen, reviewing each suggestion before keeping it"],
     expertise: ["Code Completion", "Test Writing", "Reviewing AI Output"],
-    usedIn: ["CoPad — Newgen Software"],
+    usedIn: ["Newgen Software"],
     related: ["Angular", "Spring Boot", "Cursor", "Debugging"],
   },
   Cursor: {
@@ -411,7 +411,7 @@ export const TECHNOLOGIES = {
     focus: "AI-Assisted Problem Solving",
     experience: ["Uses ChatGPT on personal projects for debugging, code review, and exploring implementation approaches"],
     expertise: ["Prompt Iteration", "Code Review Assistance", "Research & Documentation Lookup"],
-    usedIn: ["AI-Powered Credit Card Fraud Detection System", "Personal websites & projects"],
+    usedIn: ["AI Bank", "Personal websites & projects"],
     related: ["Prompt Engineering", "Debugging"],
   },
 };

@@ -41,7 +41,7 @@ export function Hero() {
               as="a"
               variant="ghost"
               size="lg"
-              href={profile.resumeDownload}
+              href={profile.resume}
               download={profile.resumeDownloadName}
               type="application/pdf"
             >

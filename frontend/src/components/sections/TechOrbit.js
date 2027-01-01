@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef } from "react";
+import React, { memo, useCallback, useEffect, useRef } from "react";
 import { cn } from "../../lib/cn";
 import { createFrameLoop } from "../../lib/frameLoop";
 import { watchTheme } from "../../lib/theme";
@@ -13,6 +13,40 @@ const LET_GO_MS = 260;
 const DRAG_PX = 6;
 /** How far beside an icon still counts, in pixels. */
 const SPARE = { mouse: 6, touch: 12 };
+
+/** A button for each technology. They never change, so they are not drawn again with the rest. */
+const Keys = memo(function Keys({ buttons, hold, onOpen }) {
+  return (
+    <div className="techorbit__keys">
+      {TECH_NAMES.map((name) => {
+        const { levelLabel, category: group } = TECHNOLOGIES[name];
+        const Icon = skillIcons[name] ?? FallbackSkillIcon;
+        return (
+          <button
+            key={name}
+            ref={(element) => {
+              buttons.current[name] = element;
+            }}
+            type="button"
+            // Not onFocus: the dialog hands focus back to this when it
+            // closes, and that must not count as pointing at it again.
+            onKeyUp={(event) => {
+              if (event.key === "Tab") hold(name);
+            }}
+            onBlur={() => hold(null)}
+            onClick={(event) => {
+              event.stopPropagation();
+              onOpen(name);
+            }}
+            aria-label={`${name} — ${levelLabel} · ${group}`}
+          >
+            <Icon aria-hidden="true" />
+          </button>
+        );
+      })}
+    </div>
+  );
+});
 
 /**
  * The technologies as a planetary system in 3D. The current category gathers
@@ -205,34 +239,7 @@ export function TechOrbit({ category, highlighted, onHover, onOpen }) {
         </div>
         <canvas ref={frontRef} className="techorbit__space techorbit__space--front" aria-hidden="true" />
 
-        <div className="techorbit__keys">
-          {TECH_NAMES.map((name) => {
-            const { levelLabel, category: group } = TECHNOLOGIES[name];
-            const Icon = skillIcons[name] ?? FallbackSkillIcon;
-            return (
-              <button
-                key={name}
-                ref={(element) => {
-                  buttons.current[name] = element;
-                }}
-                type="button"
-                // Not onFocus: the dialog hands focus back to this when it
-                // closes, and that must not count as pointing at it again.
-                onKeyUp={(event) => {
-                  if (event.key === "Tab") hold(name);
-                }}
-                onBlur={() => hold(null)}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onOpen(name);
-                }}
-                aria-label={`${name} — ${levelLabel} · ${group}`}
-              >
-                <Icon aria-hidden="true" />
-              </button>
-            );
-          })}
-        </div>
+        <Keys buttons={buttons} hold={hold} onOpen={onOpen} />
       </div>
 
       <div className="techorbit__caption" aria-live="polite">

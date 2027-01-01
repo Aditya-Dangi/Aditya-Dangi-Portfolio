@@ -1,6 +1,5 @@
-import React, { useMemo } from "react";
+import React, { memo, useEffect, useMemo, useRef } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { cn } from "../../lib/cn";
 import { FallbackSkillIcon, skillIcons } from "../../config/skillIcons";
 import { CATEGORIES, CATEGORY_INFO, TECHNOLOGIES } from "../../data/techStack";
 import { useDebouncedValue } from "../../hooks/useDebouncedValue";
@@ -30,7 +29,7 @@ const CARD_MOTION = {
 
 const REDUCED_MOTION_TRANSITION = { duration: 0 };
 
-function TechCard({ name, isHovered, isRelated, isDimmed, reduceMotion, onHover, onOpen }) {
+function TechCard({ name, reduceMotion, onHover, onOpen }) {
   const entry = TECHNOLOGIES[name];
   const Icon = skillIcons[name] ?? FallbackSkillIcon;
 
@@ -48,12 +47,8 @@ function TechCard({ name, isHovered, isRelated, isDimmed, reduceMotion, onHover,
         as="button"
         type="button"
         padding="none"
-        className={cn(
-          "techgrid-card",
-          isHovered && "is-hovered",
-          isRelated && "is-related",
-          isDimmed && "is-dimmed"
-        )}
+        className="techgrid-card"
+        data-tech={name}
         // Touch fires enter without a matching leave; it only opens the dialog.
         onPointerEnter={(event) => {
           if (event.pointerType !== "touch") onHover(name);
@@ -93,7 +88,7 @@ function TechCard({ name, isHovered, isRelated, isDimmed, reduceMotion, onHover,
  * @param {(name: string | null) => void} props.onHover
  * @param {(name: string) => void} props.onOpen
  */
-export function TechGrid({ query = "", highlighted, onHover, onOpen }) {
+export const TechGrid = memo(function TechGrid({ query = "", highlighted, onHover, onOpen }) {
   const reduceMotion = usePrefersReducedMotion();
   const debouncedQuery = useDebouncedValue(query, 150);
 
@@ -110,58 +105,69 @@ export function TechGrid({ query = "", highlighted, onHover, onOpen }) {
       .filter((group) => group.items.length > 0);
   }, [groups, debouncedQuery]);
 
-  const relatedSet = useMemo(() => {
-    if (!highlighted) return null;
-    return new Set(TECHNOLOGIES[highlighted]?.related ?? []);
-  }, [highlighted]);
+  // Only classes change when a technology is pointed at. Drawing the list again
+  // for it would measure every card, in the middle of a scroll.
+  const ref = useRef(null);
+  useEffect(() => {
+    const related = TECHNOLOGIES[highlighted]?.related ?? [];
+    ref.current.querySelectorAll("[data-tech]").forEach(({ classList, dataset: { tech } }) => {
+      const [isHovered, isRelated] = [tech === highlighted, related.includes(tech)];
+      classList.toggle("is-hovered", isHovered);
+      classList.toggle("is-related", isRelated);
+      classList.toggle("is-dimmed", !!highlighted && !isHovered && !isRelated);
+    });
+  }, [highlighted, filtered]);
+
+  const list = useMemo(
+    () => (
+      <AnimatePresence>
+        {filtered.map(({ category, info, items }) => (
+          <motion.section
+            key={category}
+            layout={!reduceMotion}
+            initial={reduceMotion ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={reduceMotion ? REDUCED_MOTION_TRANSITION : undefined}
+            className="techgrid__category"
+            data-category={category}
+            aria-label={`${category} technologies`}
+          >
+            <div className="techgrid__category-heading">
+              <h3>{category}</h3>
+              <p>{info}</p>
+            </div>
+
+            <div className="techgrid__grid">
+              <AnimatePresence>
+                {items.map((name) => (
+                  <TechCard
+                    key={name}
+                    name={name}
+                    reduceMotion={reduceMotion}
+                    onHover={onHover}
+                    onOpen={onOpen}
+                  />
+                ))}
+              </AnimatePresence>
+            </div>
+          </motion.section>
+        ))}
+      </AnimatePresence>
+    ),
+    [filtered, reduceMotion, onHover, onOpen]
+  );
 
   return (
-    <div className="techgrid">
+    <div ref={ref} className="techgrid">
       <div className="techgrid__categories">
-        <AnimatePresence>
-          {filtered.map(({ category, info, items }) => (
-            <motion.section
-              key={category}
-              layout={!reduceMotion}
-              initial={reduceMotion ? false : { opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={reduceMotion ? REDUCED_MOTION_TRANSITION : undefined}
-              className="techgrid__category"
-              data-category={category}
-              aria-label={`${category} technologies`}
-            >
-              <div className="techgrid__category-heading">
-                <h3>{category}</h3>
-                <p>{info}</p>
-              </div>
-
-              <div className="techgrid__grid">
-                <AnimatePresence>
-                  {items.map((name) => (
-                    <TechCard
-                      key={name}
-                      name={name}
-                      isHovered={highlighted === name}
-                      isRelated={!!relatedSet?.has(name)}
-                      isDimmed={!!relatedSet && highlighted !== name && !relatedSet.has(name)}
-                      reduceMotion={reduceMotion}
-                      onHover={onHover}
-                      onOpen={onOpen}
-                    />
-                  ))}
-                </AnimatePresence>
-              </div>
-            </motion.section>
-          ))}
-        </AnimatePresence>
-
+        {list}
         {filtered.length === 0 && (
           <p className="techgrid__empty">No technologies match “{query}”.</p>
         )}
       </div>
     </div>
   );
-}
+});
 
 export default TechGrid;

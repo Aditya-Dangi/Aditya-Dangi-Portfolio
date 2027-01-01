@@ -60,28 +60,18 @@ export function addLights(scene) {
   };
 }
 
-/** Where the picture goes, in shares of the stage: left, top, right, bottom. */
-const BESIDE = [0.41, 0.12, 0.97, 0.95];
-const BELOW = [0.05, 0.33, 0.95, 0.94];
-
-/** The same place in pixels, for pictures that are drawn flat. */
-export function freeArea(w, h, stacked) {
-  const [left, top, right, bottom] = stacked ? BELOW : BESIDE;
-  return { x: w * left, y: h * top, w: w * (right - left), h: h * (bottom - top) };
-}
-
 /**
  * Aims the camera so that the origin is in the middle of the free part of the
  * stage, seen straight on.
+ * @param {{ x: number, y: number, w: number, h: number }} area that part, from `freeArea`
  * @returns {{ width: number, height: number, full: number }} the size of that
  *   part where z is 0, and the height of the whole stage
  */
-export function aimCamera(camera, w, h, stacked) {
-  const [left, top, right, bottom] = stacked ? BELOW : BESIDE;
+export function aimCamera(camera, w, h, area) {
   camera.aspect = w / h;
-  camera.setViewOffset(w, h, w * (0.5 - (left + right) / 2), h * (0.5 - (top + bottom) / 2), w, h);
+  camera.setViewOffset(w, h, w / 2 - area.x - area.w / 2, h / 2 - area.y - area.h / 2, w, h);
   const full = 2 * camera.position.z * Math.tan((camera.fov * Math.PI) / 360);
-  return { width: full * camera.aspect * (right - left), height: full * (bottom - top), full };
+  return { width: (full * area.w) / h, height: (full * area.h) / h, full };
 }
 
 /** A label that follows a point above it, and never leaves the stage. */

@@ -6,15 +6,13 @@ export const profile = {
   phone: "+91 8178900995",
   github: "https://github.com/Aditya-Dangi",
   linkedin: "https://www.linkedin.com/in/aditya-singh-dangi-1b38a2235",
-  resume:
-    "https://drive.google.com/file/d/1FEBv4VRGO84RNBQdaIGChYYsVh7ZUEXc/view?usp=sharing",
-  resumeDownload:
-    "https://drive.google.com/uc?export=download&id=1FEBv4VRGO84RNBQdaIGChYYsVh7ZUEXc",
+  /** Printed from resume/resume.html by resume/make-pdf.js. */
+  resume: `${process.env.PUBLIC_URL}/Aditya-Singh-Dangi-Resume.pdf`,
   resumeDownloadName: "Aditya-Singh-Dangi-Resume.pdf",
   headline:
-    "Software engineer building secure enterprise software and AI features.",
+    "Software engineer. I build banking platforms, and AI that proves its answers.",
   summary:
-    "I work across Java, Spring Boot, Angular, REST APIs, and SQL to ship banking workflows, modernize legacy systems, and build full-stack products with clean architecture. I also build with LLM APIs, RAG, and agents.",
+    "At Newgen I lead the Angular frontend of a trade-settlement platform used by a bank. On my own I designed, built and run Docamend, an AI that answers questions about long documents and checks every quote against the page. For fun, I write game AIs and 3D graphics from scratch.",
 };
 
 export const strengths = [
@@ -31,12 +29,12 @@ export const experience = [
     location: "Delhi, India",
     period: "Feb 2025 - Present",
     context:
-      "Working for Newgen's client CitiBank on CoPad, its enterprise trade-settlement platform.",
+      "Building a trade-settlement platform for one of Newgen's banking clients. The screens below are drawn for this page, with made-up data. They are not the real product.",
     impact: [
       {
         figure: "10",
         unit: "releases",
-        text: "Led Angular frontend development for CoPad, shipping features across 10 production releases for EMEA, APAC, and NAM operations teams.",
+        text: "Led the Angular frontend across 10 production releases, for operations teams in three regions.",
       },
       {
         figure: "8 → 15",
@@ -44,24 +42,24 @@ export const experience = [
         text: "Migrated legacy modules from Angular 8 to Angular 15, resolving compatibility issues across Angular DataTables, jsPDF, TypeScript, and other legacy dependencies.",
       },
       {
-        figure: "20+",
+        figure: "50+",
         unit: "REST endpoints",
-        text: "Built 20+ Java/Spring Boot REST endpoints for CoPad, including a configurable Excel-export API with 20+ selectable columns, a scheduler fix, and validation logic.",
+        text: "Built 50+ Java/Spring Boot REST endpoints, including a configurable Excel-export API with 200+ selectable columns, a scheduler fix, and validation logic.",
       },
       {
         figure: "50+",
-        unit: "CitiBank users",
-        text: "Delivered settlement dashboard features — business-day ageing, advanced filtering, and trade search — used by 50+ CitiBank users to track failed, partially settled, and pending trades.",
+        unit: "clients",
+        text: "Built dashboard features that 50+ clients use: business-day ageing, advanced filters, and trade search by status.",
       },
       {
-        figure: "2,500",
+        figure: "10,000",
         unit: "trade records",
-        text: "Replaced manual row selection across up to 2,500 trade records with an automated Excel-upload workflow that matches trade IDs to database records and auto-generates reports.",
+        text: "Replaced manual row selection across up to 10,000 trade records with an automated Excel-upload workflow that matches trade IDs to database records and auto-generates reports.",
       },
       {
         figure: "3",
         unit: "environments",
-        text: "Partnered with CitiBank stakeholders on requirements and production issue triage, validating releases through UAT across three environments (IST, UAT, Production) in Scrum-based Agile sprints.",
+        text: "Worked with the client on requirements and production issues, and took each release through testing, client approval (UAT), and production in Agile sprints.",
       },
     ],
   },
@@ -97,77 +95,81 @@ export const flagship = {
 
 export const projects = [
   {
-    title: "AI-Powered Credit Card Fraud Detection System",
+    title: "AI Bank",
     year: "2026",
     type: "Full-stack platform",
-    stack: ["Spring Boot", "Angular", "PostgreSQL", "Docker", "Gemini AI"],
+    stack: ["Angular 21", "Spring Boot", "Java 21", "PostgreSQL", "Gemini AI", "Docker"],
     story: "fraud",
     facts: [
       {
         name: "Spring Boot and PostgreSQL",
-        text: "Scoring, alerts, card blocking and admin work are kept in separate layers.",
+        text: "Checks each payment by amount, country and speed, and keeps the cards, alerts and reviews.",
       },
       {
-        name: "Spring Security and JWT",
-        text: "Three levels of access, and four stages of approval to become an admin.",
+        name: "Gemini",
+        text: "Explains each flagged payment to the reviewer, and answers questions about your own spending.",
       },
       {
-        name: "Docker and Swagger",
-        text: "Runs in containers, with documented APIs and email notifications.",
+        name: "Angular 21",
+        text: "Card requests, monthly statements, payment reminders, and the screens the reviewers work in.",
+      },
+      {
+        name: "Security and Docker",
+        text: "JWT sign-in with three roles. It runs in containers, and no real money is involved.",
       },
     ],
     links: [
-      {
-        label: "GitHub",
-        href: "https://github.com/Aditya-Dangi/AI-Credit_Card-Fraud_Detection",
-      },
+      { label: "Live Demo", href: "https://aibank-fraud.onrender.com/" },
+      { label: "GitHub", href: "https://github.com/Aditya-Dangi/AI-Credit_Card-Fraud_Detection" },
     ],
   },
   {
     title: "FitApp",
-    year: "2025",
+    year: "rebuilt in 2026",
     type: "Angular application",
-    stack: ["Angular 15", "RxJS", "RapidAPI", "TypeScript", "Netlify CI"],
+    stack: ["Angular 15", "TypeScript", "WebGL", "MediaPipe", "Netlify"],
     story: "fitness",
     facts: [
       {
-        name: "Angular 15 and RxJS",
-        text: "Standalone components, lazy-loaded pages, and search that filters as you go.",
+        name: "WebGL, written by hand",
+        text: "The body, its muscles and the equipment are built and moved in code, with no 3D library.",
       },
       {
-        name: "RapidAPI",
-        text: "Exercises come from ExerciseDB and the videos from YouTube Search.",
+        name: "A form coach",
+        text: "Counts reps for 20 exercises through the camera. The video never leaves the device.",
       },
       {
-        name: "Accessible",
-        text: "Works with the keyboard and screen readers, on phones and in dark mode.",
+        name: "Search by meaning",
+        text: "Say it in your own words. A small language model in the browser finds the exercises.",
+      },
+      {
+        name: "A plan and a calendar",
+        text: "Drag the training days around, then export them to the calendar on your phone.",
       },
     ],
     links: [
-      {
-        label: "GitHub",
-        href: "https://github.com/Aditya-Dangi/Fitness-Web-App",
-      },
+      { label: "Live Demo", href: "https://fitness-exercises-web-app.netlify.app/" },
+      { label: "GitHub", href: "https://github.com/Aditya-Dangi/Fitness-Web-App" },
     ],
   },
   {
     title: "Games 4 Fun",
-    year: "2024",
+    year: "rebuilt in 2026",
     type: "Angular application",
-    stack: ["Angular", "Signals", "RxJS", "GitHub Actions"],
+    stack: ["Angular 21", "Signals", "TypeScript", "GitHub Actions"],
     story: "games",
     facts: [
       {
+        name: "An AI for almost every game",
+        text: "Search, logic and probability, all worked out in the browser with nothing sent anywhere.",
+      },
+      {
         name: "Angular and Signals",
-        text: "Grew from three plain HTML games to seven, with RxJS for the timers.",
+        text: "Twenty games share one design, one set of scores and one search.",
       },
       {
-        name: "A Sudoku generator",
-        text: "It makes the puzzles and checks the answers.",
-      },
-      {
-        name: "GitHub Actions",
-        text: "Each release goes out to Netlify and GitHub Pages by itself.",
+        name: "Alone or together",
+        text: "Play a friend, or team up two against two.",
       },
     ],
     links: [
@@ -177,22 +179,22 @@ export const projects = [
   },
   {
     title: "Wordle",
-    year: "2024",
+    year: "rebuilt in 2026",
     type: "Angular application",
-    stack: ["Angular", "Signals", "CSS 3D", "localStorage"],
+    stack: ["Angular 21", "Signals", "Web Workers", "localStorage"],
     story: "wordle",
     facts: [
       {
-        name: "Angular and Signals",
-        text: "Moved over from plain JavaScript to standalone components.",
+        name: "A solver in a Web Worker",
+        text: "It weighs up thousands of words without holding up the page, and can coach you as you play.",
       },
       {
-        name: "CSS 3D",
-        text: "Cards that tilt towards the pointer and a turning word, without WebGL.",
+        name: "A review after each game",
+        text: "It goes through your guesses and tells you how much was skill and how much was luck.",
       },
       {
         name: "No server",
-        text: "Progress stays in the browser. Five themes, and a colour-blind mode.",
+        text: "Levels, streaks, missions and achievements are all kept in your browser.",
       },
     ],
     links: [
@@ -201,23 +203,23 @@ export const projects = [
     ],
   },
   {
-    title: "Fyle Digital Agency",
-    year: "2024",
-    type: "Deployed frontend",
-    stack: ["HTML5", "CSS3", "JavaScript", "jQuery", "Swiper.js"],
-    story: "agency",
+    title: "Site Drafts",
+    year: "rebuilt in 2026",
+    type: "Website maker",
+    stack: ["HTML5", "CSS3", "JavaScript", "Transformers.js", "Netlify"],
+    story: "fyle",
     facts: [
       {
         name: "HTML, CSS and JavaScript",
-        text: "With jQuery, and Swiper.js for the carousel of services.",
+        text: "No framework and no build step, from the drawer of folders to the page you download.",
       },
       {
-        name: "Motion in plain CSS",
-        text: "Sections and grids appear one after the other as you scroll.",
+        name: "AI that runs in the browser",
+        text: "An optional small language model works out the kind of business. The line never leaves the device.",
       },
       {
-        name: "Every screen size",
-        text: "Built for phones first, and it handles touch as well as a mouse.",
+        name: "An editor with undo and redo",
+        text: "Rewrite any words, add a photo, reorder the sections, and see it at desktop, tablet and phone sizes.",
       },
     ],
     links: [

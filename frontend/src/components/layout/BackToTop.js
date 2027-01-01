@@ -16,7 +16,7 @@ const END = 0.985;
  * indicator instead of being a bare arrow. Progress is a motion value; only
  * crossing the visibility threshold re-renders.
  *
- * On phones it takes turns with `AutoScroll` in the same corner: this one
+ * On small screens it takes turns with `AutoScroll` in the same corner: this one
  * shows on the way up and at the end of the page.
  */
 export function BackToTop() {

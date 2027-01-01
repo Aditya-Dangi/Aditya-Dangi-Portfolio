@@ -20,6 +20,8 @@ export function watchViewportShift() {
 
   const read = () => {
     frame = 0;
+    // Nothing to put right, so nothing below has to be looked up.
+    if (!shift && view.offsetTop < LEAST_PX) return;
     // While typing, or zoomed in with two fingers, a shift is as it should be.
     if (document.activeElement?.matches(TYPES)) return;
     const isZoomed = Math.abs(view.scale - 1) > 0.01;

@@ -1,0 +1,120 @@
+/* Vector search: asking, and the list of what was found. */
+.room__ask {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-3);
+  height: 3.25rem;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+  transition: border-color var(--duration-fast) var(--ease-out);
+}
+
+.room__ask:focus-within {
+  border-color: var(--accent);
+}
+
+.room__ask svg {
+  flex: none;
+  color: var(--text-tertiary);
+}
+
+.room__ask input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--text-primary);
+  font-size: var(--text-lg);
+}
+
+.room__note {
+  margin: 0 0 var(--space-2);
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
+
+.room__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.room__list li + li {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.room__list button {
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-3) 0;
+  border: 0;
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  text-align: left;
+  cursor: pointer;
+}
+
+.room__list.is-faint {
+  opacity: 0.65;
+}
+
+.room__rank {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: var(--radius-full);
+  background: var(--text-primary);
+  color: var(--bg-canvas);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+}
+
+.room__place {
+  font-size: var(--text-xs);
+}
+
+.room__place svg {
+  margin-left: 0.2rem;
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+
+.room__list button:hover .room__place svg {
+  transform: translate(2px, -2px);
+}
+
+.room__score {
+  text-align: right;
+}
+
+.room__score b {
+  display: block;
+  font-variant-numeric: tabular-nums;
+}
+
+.room__score span {
+  color: var(--text-tertiary);
+  font-size: var(--text-2xs);
+}
+
+@media (max-width: 899px), (max-aspect-ratio: 1/1) {
+  .room.has-answer .room__intro {
+    display: none;
+  }
+}
+
+@media (max-height: 760px) and (min-width: 900px) and (min-aspect-ratio: 1/1) {
+  .room__list button {
+    padding: var(--space-2) 0;
+  }
+}

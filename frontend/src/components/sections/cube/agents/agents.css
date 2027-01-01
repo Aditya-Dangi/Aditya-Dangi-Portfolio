@@ -1,0 +1,47 @@
+/* AI agents: each thought, the call it leads to, and what comes back. */
+.room--agents .checks code,
+.room--agents .result {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: var(--text-xs);
+  overflow-wrap: anywhere;
+  animation: room-code 260ms var(--ease-out);
+}
+
+.room--agents .checks code {
+  color: var(--text-tertiary);
+  font-family: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
+}
+
+.room--agents .result {
+  color: var(--text-primary);
+}
+
+.room--agents .checks li {
+  animation: room-code 260ms var(--ease-out);
+}
+
+.room--agents .verdict {
+  font-size: var(--text-base);
+}
+
+.room--agents .room__ask {
+  padding-right: 0.35rem;
+}
+
+.room--agents .room__ask button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--accent);
+  color: var(--text-on-accent);
+  cursor: pointer;
+}
+
+.room--agents .room__ask button svg {
+  color: inherit;
+}

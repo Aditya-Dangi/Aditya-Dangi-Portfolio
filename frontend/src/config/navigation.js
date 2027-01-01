@@ -39,7 +39,7 @@ export const sections = [
   {
     id: "experience",
     label: "Experience",
-    hint: "Newgen Software - CoPad for CitiBank",
+    hint: "Newgen Software, banking software",
     icon: FiBriefcase,
   },
   {
